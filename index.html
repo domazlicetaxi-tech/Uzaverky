@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Green Taxi">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Green Taxi Domažlice - Uzávěrky v6.2.0</title>
+    <title>Green Taxi Domažlice - Uzávěrky v6.4.0</title>
     <style>
         :root {
             --primary-color: #2e7d32; 
@@ -317,6 +317,19 @@
             border-radius: 1px; 
         }
 
+        .car-mini-badge {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 1px solid #94a3b8;
+            border-left: 4px solid #003399;
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-weight: 800;
+            font-size: 11px;
+            color: #0f172a;
+            margin-top: 2px;
+        }
+
         #signOverlay, #detailOverlay, #zavadyOverlay { 
             display: none; 
             position: fixed; 
@@ -419,6 +432,7 @@
             border-radius: 6px; 
             font-size: 12px; 
             font-weight: bold;
+            width: auto;
         }
         .btn-detail {
             background: #0284c7;
@@ -429,6 +443,7 @@
             border-radius: 6px; 
             font-size: 12px; 
             font-weight: bold;
+            width: auto;
         }
         
         .btn-status {
@@ -442,6 +457,7 @@
             align-items: center;
             justify-content: center;
             min-width: 38px;
+            width: auto;
             transition: transform 0.1s ease;
         }
         .btn-status:active {
@@ -525,6 +541,100 @@
             border: 1px solid var(--border-light);
             padding: 15px;
             border-radius: 12px;
+        }
+
+        /* STYLY PRO POKLADNU / ZÁLOŽNÍČEK MECHANIKA */
+        .mechanic-ledger-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+            margin-top: 15px;
+        }
+        @media (min-width: 860px) {
+            .mechanic-ledger-grid {
+                grid-template-columns: 1fr 1.15fr;
+            }
+        }
+        .ledger-col-paid {
+            background: #f0fdf4;
+            border: 2px solid #86efac;
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+        .ledger-col-spent {
+            background: #fffbeb;
+            border: 2px solid #fcd34d;
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+        .mech-row-pending {
+            background-color: #fef9c3 !important;
+        }
+        .mech-row-settled {
+            background-color: #dcfce7 !important;
+        }
+        .btn-settle-pending {
+            background: #f59e0b;
+            color: #ffffff;
+            border: none;
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            width: auto;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
+        }
+        .btn-settle-pending:hover {
+            background: #d97706;
+        }
+        .badge-settled-locked {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            background: #ffffff;
+            color: #15803d;
+            border: 1px solid #86efac;
+            padding: 4px 8px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .ledger-balance-box {
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 20px;
+            border: 2px solid var(--border-light);
+            transition: all 0.2s ease;
+        }
+        .balance-positive {
+            background: #dcfce7;
+            border-color: #22c55e;
+            color: #14532d;
+        }
+        .balance-negative {
+            background: #fee2e2;
+            border-color: #ef4444;
+            color: #7f1d1d;
+        }
+        .balance-zero {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            color: #1e293b;
+        }
+        .balance-big-number {
+            font-size: 32px;
+            font-weight: 900;
+            display: block;
+            margin: 6px 0;
         }
 
         .stats-grid {
@@ -810,8 +920,9 @@
         
         <button class="secondary-btn" onclick="prepnout('sec-login')" style="margin-bottom: 15px; padding: 12px; font-size: 15px;">⬅️ ZPĚT DO MENU</button>
         
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px;">
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px;">
             <button class="admin-grid-btn" onclick="prepnout('sec-fleet-cards')" style="background-color: #fd7e14;">🗂️ KARTA VOZ.</button>
+            <button class="admin-grid-btn" onclick="otevritPokladnuMechanika()" style="background-color: #d97706;">🔧 ÚČET MECHANIKA</button>
             <button class="admin-grid-btn" onclick="prepnout('sec-edit-cars')">🚗 SPRÁVA VOZ.</button>
             <button class="admin-grid-btn" onclick="prepnout('sec-edit-drivers')" style="background-color: #17a2b8;">👥 SPRÁVA ŘIDIČŮ</button>
         </div>
@@ -864,6 +975,142 @@
                 </thead>
                 <tbody id="dbBody"></tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- SEKCE: ZÁLOŽNÍČEK / POKLADNA MECHANIKA (POUZE PRO ADMINA) -->
+    <div id="sec-mechanic-ledger" class="box">
+        <h3>🔧 Pokladna a záložníček mechanika (Pouze Admin)</h3>
+        <button class="secondary-btn" onclick="prepnout('sec-database')" style="margin-bottom: 15px; padding: 12px; font-size: 15px;">⬅️ ZPĚT DO ARCHIVU</button>
+
+        <!-- Filtr pro přehled záznamů v tabulkách -->
+        <div class="filter-container" style="grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); align-items: end; background: #f8fafc;">
+            <div>
+                <span class="filter-label">Datum od</span>
+                <input type="date" id="mechFilterOd" onchange="vykreslitPokladnuMechanika()">
+            </div>
+            <div>
+                <span class="filter-label">Datum do</span>
+                <input type="date" id="mechFilterDo" onchange="vykreslitPokladnuMechanika()">
+            </div>
+            <div>
+                <span class="filter-label">Vozidlo</span>
+                <select id="mechFilterAuto" onchange="vykreslitPokladnuMechanika()">
+                    <option value="">-- Všechna auta --</option>
+                </select>
+            </div>
+            <div>
+                <span class="filter-label">Stav oprav</span>
+                <select id="mechFilterStav" onchange="vykreslitPokladnuMechanika()">
+                    <option value="vse">Všechny (čekající i odečtené)</option>
+                    <option value="cekajici">⏳ Pouze neodečtené (čekající)</option>
+                    <option value="odectene">✔️ Pouze odečtené (vyřízené)</option>
+                </select>
+            </div>
+            <div>
+                <span class="filter-label">Zdroj zápisu</span>
+                <select id="mechFilterZdroj" onchange="vykreslitPokladnuMechanika()">
+                    <option value="servis">Pouze zapsané SERVISEM</option>
+                    <option value="vse">Servis + Admin</option>
+                </select>
+            </div>
+            <div>
+                <button type="button" class="secondary-btn" onclick="vynulovatFiltrMechanika()" style="margin: 0; height: 44px; padding: 0 12px; font-size: 13px;">❌ Zrušit filtr</button>
+            </div>
+        </div>
+
+        <!-- DVOUSLOUPCOVÝ PŘEHLED: VLEVO ZÁLOHY/PLATBY, VPRAVO PRÁCE A DÍLY MECHANIKA -->
+        <div class="mechanic-ledger-grid">
+            
+            <!-- LEVÁ POLOVINA: PENÍZE PŘEDANÉ MECHANIKOVI (ZÁLOHY / PLATBY) -->
+            <div class="ledger-col-paid">
+                <h4 style="margin: 0 0 12px 0; color: #15803d; font-size: 17px; display: flex; justify-content: space-between; align-items: center;">
+                    <span>💵 Vyplaceno mechanikovi (Zálohy / Platby)</span>
+                </h4>
+
+                <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label style="margin: 0; font-size: 12px;">Datum předání:</label>
+                            <input type="date" id="mechPayDate" style="margin: 4px 0 8px 0; padding: 9px; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="margin: 0; font-size: 12px;">Částka (Kč):</label>
+                            <input type="number" id="mechPayAmount" placeholder="např. 10000" inputmode="numeric" style="margin: 4px 0 8px 0; padding: 9px; font-size: 14px; font-weight: bold;">
+                        </div>
+                    </div>
+                    <div>
+                        <label style="margin: 0; font-size: 12px;">Poznámka (nepovinné):</label>
+                        <input type="text" id="mechPayNote" placeholder="např. Záloha hotově na díly, doplatek..." style="margin: 4px 0 10px 0; padding: 9px; font-size: 14px;">
+                    </div>
+                    <button type="button" id="btnAddMechPay" onclick="pridatPlatbuMechanikovi()" style="padding: 11px; font-size: 14px;">➕ ZAPSAT PŘEDANOU ČÁSTKU</button>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 14px; margin-bottom: 6px; padding: 4px 6px; background: #dcfce7; border-radius: 8px;">
+                    <span>Celkem předáno mechanikovi:</span>
+                    <span class="plus" id="mechTotalPaid" style="font-size: 17px;">0 Kč</span>
+                </div>
+
+                <div class="table-responsive" style="max-height: 440px; margin: 0; background: #fff;">
+                    <table class="bill-table">
+                        <thead>
+                            <tr>
+                                <th>Datum</th>
+                                <th>Poznámka</th>
+                                <th class="number-col">Částka</th>
+                                <th style="text-align: center; width: 50px;">Smazat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mechPaidBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PRAVÁ POLOVINA: NÁKLADY MECHANIKA (PRÁCE A DÍLY Z KARET VOZIDEL S ODŠKRTÁVÁNÍM) -->
+            <div class="ledger-col-spent">
+                <h4 style="margin: 0 0 6px 0; color: #b45309; font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <span>🔧 Opravy a díly od servisu (Odškrtávání)</span>
+                    <button type="button" onclick="nacistDataPokladnyMechanika(true)" style="width: auto; padding: 5px 10px; font-size: 12px; background: #d97706;">🔄 Obnovit</button>
+                </h4>
+                <p style="margin: 0 0 10px 0; font-size: 12px; color: var(--text-muted);">
+                    Částka se odečte ze zálohy (nebo přičte k vašemu dluhu) <strong>až ve chvíli, kdy opravu odškrtnete tlačítkem „Odečíst“</strong>. Po odškrtnutí se položka trvale uzamkne jako vyřízená.
+                </p>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div style="background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold;">
+                        <span>✔️ Odečteno (vyřízeno):</span>
+                        <span class="minus" id="mechTotalSpentSettled" style="font-size: 15px;">0 Kč</span>
+                    </div>
+                    <div style="background: #fef9c3; border: 1px solid #fde047; border-radius: 8px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold;">
+                        <span>⏳ Čeká na odškrtnutí:</span>
+                        <span style="color: #b45309; font-size: 15px;" id="mechTotalSpentPending">0 Kč</span>
+                    </div>
+                </div>
+
+                <div class="table-responsive" style="max-height: 555px; margin: 0; background: #fff;">
+                    <table class="bill-table">
+                        <thead>
+                            <tr>
+                                <th>Datum</th>
+                                <th>Vozidlo (SPZ / km)</th>
+                                <th>Práce / Díly (Popis)</th>
+                                <th class="number-col">Cena</th>
+                                <th style="text-align: center; min-width: 105px;">Stav / Odškrtnout</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mechSpentBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SPODNÍ VÝSLEDNÝ ROZDÍL A BILANCE (POČÍTÁ SE Z VYPLACENÝCH ZÁLOH MÍNUS ODŠKRTNUTÉ OPRAVY) -->
+        <div id="mechBalanceBox" class="ledger-balance-box balance-zero">
+            <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;" id="mechBalanceSubtitle">AKTUÁLNÍ BILANCE S MECHANIKEM (PODLE ODŠKRTNUTÝCH OPRAV)</div>
+            <span class="balance-big-number" id="mechBalanceValue">0 Kč</span>
+            <div style="font-size: 16px; font-weight: 700;" id="mechBalanceExplanation">Účet je plně vyrovnaný – nikdo nikomu nedluží.</div>
+            <div style="font-size: 13px; margin-top: 8px; opacity: 0.9;" id="mechBalancePendingNote"></div>
         </div>
     </div>
 
@@ -931,7 +1178,6 @@
             </div>
         </div>
 
-        <!-- NOVÁ SEKCE: SPRAVEDLIVÁ ANALÝZA SPOTŘEBY ŘIDIČŮ NA SDÍLENÝCH AUTECH -->
         <h3 style="margin-top: 25px; font-size: 16px;">🏆 Ekonomika jízdy řidičů – kdo jezdí dráž a kdo úsporněji (vůči průměru auta)</h3>
         <p class="chart-hint">Každé tankování se poměrně rozpočítá mezi všechny řidiče, kteří s autem od předchozího tankování jeli, přesně podle počtu jimi ujetých km. Červená (+): řidič zvedá spotřebu auta nad jeho normál | Zelená (-): řidič jezdí úsporněji než průměr daného vozu.</p>
         <div class="chart-container">
@@ -1298,7 +1544,10 @@
     let activeCharts = {};
     let vsechnyKartyDataStav = [];
     let kartyStazenyProStatistiky = false;
-    let SAZBA = 9; 
+    let SAZBA = 9;
+
+    // Data pro pokladnu / záložníček mechanika
+    let platbyMechanikovi = [];
 
     function aktualizujIndikatorPripojeni(zCache) {
         if (ridiciNacteni && autaNactena) {
@@ -1373,7 +1622,6 @@
         return null;
     }
 
-    // CHYTRÝ VÝPOČET SPOTŘEBY ŘIDIČŮ PŘES TANKOVACÍ CYKLY (SDÍLENÁ NÁDRŽ MEZI VÍCE ŘIDIČŮ)
     function analyzujSpotrebuRidicuPodleKm(filtrovaneObdobiUzaverky, vybraneAutoFiltr, vybranyRidicFiltr, dateFromStr, dateToStr) {
         const fromTime = dateFromStr ? new Date(dateFromStr + 'T00:00:00').getTime() : null;
         const toTime = dateToStr ? new Date(dateToStr + 'T23:59:59').getTime() : null;
@@ -1383,7 +1631,6 @@
             return m ? new Date(m[3], m[2] - 1, m[1], 12, 0, 0).getTime() : 0;
         };
 
-        // Seskupíme VŠECHNY načtené jízdy podle auta (abychom našli i směnu řidiče A před tankováním řidiče B)
         const vsechnyJizdyAuta = {};
         databaze.forEach(u => {
             if (!u.autoNazev) return;
@@ -1392,7 +1639,6 @@
             vsechnyJizdyAuta[u.autoNazev].push(u);
         });
 
-        // 1. Nejprve zjistíme dlouhodobý normál (průměrnou spotřebu a cenu za litr) každého auta
         const normalAuta = {};
         let celkemCenaPaliva = 0, celkemLitruPaliva = 0;
 
@@ -1421,14 +1667,11 @@
                 }
             }
             if (autoKm > 0) {
-                normalAuta[auto] = (autoL / autoKm) * 100; // l / 100 km daného vozu
+                normalAuta[auto] = (autoL / autoKm) * 100;
             }
         });
 
         const prumernaCenaLitru = celkemLitruPaliva > 0 ? (celkemCenaPaliva / celkemLitruPaliva) : 38.5;
-
-        // 2. Projdeme všechny tankovací cykly [tPrev -> tCurr], jejichž dotankování spadá do zvoleného období
-        // a rozdělíme natankované litry přesně podle překryvu kilometrů jednotlivých směn řidičů!
         const statistikaRidice = {};
 
         Object.keys(vsechnyJizdyAuta).forEach(auto => {
@@ -1451,11 +1694,10 @@
                 const delkaCyklu = kmDo - kmOd;
                 if (delkaCyklu < 35) continue;
 
-                const spotrebaCykluNaKm = litryCyklu / delkaCyklu; // litrů na 1 km v tomto cyklu
+                const spotrebaCykluNaKm = litryCyklu / delkaCyklu;
                 const rate100 = spotrebaCykluNaKm * 100;
                 if (rate100 < 2.5 || rate100 > 22) continue;
 
-                // Najdeme všechny směny na tomto autě, které zasahují do intervalu tachometru (kmOd, kmDo)
                 let podilyRidicuVCyklu = {};
                 let zachyceneKmCelkem = 0;
 
@@ -1467,7 +1709,6 @@
                     }
                     if (sCil <= sStart || !smena.ridic) return;
 
-                    // Překryv směny [sStart, sCil] s tankovacím cyklem [kmOd, kmDo]
                     const prekryvStart = Math.max(sStart, kmOd);
                     const prekryvCil = Math.min(sCil, kmDo);
                     const ujetoVCyklu = prekryvCil - prekryvStart;
@@ -1478,8 +1719,6 @@
                     }
                 });
 
-                // Pokud v DB chyběla některá mezisměna, přepočítáme litry poměrně mezi zachycené km,
-                // jinak každý řidič dostane přesně (svoje_km / zachyceneKmCelkem) * litryCyklu
                 if (zachyceneKmCelkem > 0) {
                     Object.keys(podilyRidicuVCyklu).forEach(jmeno => {
                         if (vybranyRidicFiltr !== 'VSICHNI' && jmeno !== vybranyRidicFiltr) return;
@@ -1487,7 +1726,6 @@
                         const kmRidice = podilyRidicuVCyklu[jmeno];
                         const podil = kmRidice / zachyceneKmCelkem;
                         const prideleneLitry = litryCyklu * podil;
-                        // Efektivní ujeté km odpovídající podílu na celém cyklu
                         const efektivniKm = delkaCyklu * podil;
                         const ocekavaneLitryDleAuta = (efektivniKm / 100) * prumerTohotoAuta;
 
@@ -1509,13 +1747,12 @@
             }
         });
 
-        // Sestavení výsledného žebříčku (seřazeno od největší kladné odchylky = kdo jezdí nejdráž)
         return Object.values(statistikaRidice)
             .filter(r => r.km >= 20)
             .map(r => {
                 const vazenaSpotreba = (r.litry / r.km) * 100;
                 const normalJehoAut = (r.ocekavaneLitry / r.km) * 100;
-                const deltaSpotreba = vazenaSpotreba - normalJehoAut; // + = jezdí dráž, - = šetří palivo
+                const deltaSpotreba = vazenaSpotreba - normalJehoAut;
                 const rozdilLitruCelkem = r.litry - r.ocekavaneLitry;
                 const dopadKc = Math.round(rozdilLitruCelkem * prumernaCenaLitru);
 
@@ -1727,6 +1964,11 @@
     });
 
     function prepnout(id) {
+        if (jeServisak && (id === 'sec-mechanic-ledger' || id === 'sec-database' || id === 'sec-statistics')) {
+            alert("Přístup povolen pouze administrátorovi!");
+            return;
+        }
+
         document.querySelectorAll('.box').forEach(b => b.classList.remove('active'));
         const target = document.getElementById(id);
         if (target) target.classList.add('active');
@@ -1749,6 +1991,413 @@
             document.querySelectorAll('.car-label').forEach(el => {
                 el.innerHTML = `🚗 ${vybraneAuto.nazev} <span class="spz-tag" style="font-size:14px; min-width:80px; padding:0 5px; margin:0 5px;">${vybraneAuto.spz}</span>`;
             });
+        }
+    }
+
+    // =========================================================================
+    // MODUL: POKLADNA A ZÁLOŽNÍČEK MECHANIKA S NEVRATNÝM ODŠKRTÁVÁNÍM OPRAV
+    // =========================================================================
+    function otevritPokladnuMechanika() {
+        if (jeServisak) {
+            alert("Tato sekce je přístupná pouze administrátorovi!");
+            return;
+        }
+
+        const inpDate = document.getElementById('mechPayDate');
+        if (inpDate && !inpDate.value) {
+            const dnes = new Date();
+            const yyyy = dnes.getFullYear();
+            const mm = String(dnes.getMonth() + 1).padStart(2, '0');
+            const dd = String(dnes.getDate()).padStart(2, '0');
+            inpDate.value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        naplnFiltrAutMechanika();
+        prepnout('sec-mechanic-ledger');
+        nacistDataPokladnyMechanika(true);
+    }
+
+    function naplnFiltrAutMechanika() {
+        const sel = document.getElementById('mechFilterAuto');
+        if (!sel) return;
+        const puvodni = sel.value;
+        let html = '<option value="">-- Všechna auta --</option>';
+        const serazena = [...auta].sort((a, b) => a.id - b.id);
+        serazena.forEach(a => {
+            html += `<option value="${a.id}">${a.nazev} (${a.spz})</option>`;
+        });
+        sel.innerHTML = html;
+        sel.value = puvodni;
+    }
+
+    async function nacistDataPokladnyMechanika(vynutitKarty = false) {
+        if (!db || jeServisak) return;
+
+        const paidBody = document.getElementById('mechPaidBody');
+        const spentBody = document.getElementById('mechSpentBody');
+        if (paidBody && platbyMechanikovi.length === 0) {
+            paidBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:15px;">⏳ Načítám platby...</td></tr>`;
+        }
+        if (spentBody && (!kartyStazenyProStatistiky || vynutitKarty)) {
+            spentBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:15px;">⏳ Načítám opravy ze všech aut...</td></tr>`;
+        }
+
+        try {
+            const sliby = [
+                db.collection("pokladna_mechanik").get()
+            ];
+            if (!kartyStazenyProStatistiky || vynutitKarty) {
+                sliby.push(db.collection("karty_vozidel").get());
+            }
+
+            const vysledky = await Promise.all(sliby);
+            const snapPlatby = vysledky[0];
+
+            platbyMechanikovi = [];
+            snapPlatby.forEach(doc => {
+                const d = doc.data();
+                d.docId = doc.id;
+                platbyMechanikovi.push(d);
+            });
+
+            if (vysledky[1]) {
+                const snapKarty = vysledky[1];
+                vsechnyKartyDataStav = [];
+                snapKarty.forEach(doc => {
+                    const data = doc.data();
+                    const carDocId = doc.id;
+                    const carObj = auta.find(a => a.id.toString() === carDocId);
+                    const carName = carObj ? carObj.nazev : `Vůz ID ${carDocId}`;
+                    const carSpz = carObj ? carObj.spz : "-";
+                    if (Array.isArray(data.naklady)) {
+                        data.naklady.forEach(n => {
+                            vsechnyKartyDataStav.push({
+                                ...n,
+                                cardDocId: carDocId,
+                                autoId: carObj ? carObj.id : parseInt(carDocId),
+                                autoNazev: carName,
+                                autoSpz: carSpz
+                            });
+                        });
+                    }
+                });
+                kartyStazenyProStatistiky = true;
+            }
+
+            naplnFiltrAutMechanika();
+            vykreslitPokladnuMechanika();
+        } catch (err) {
+            console.error("Chyba načítání pokladny mechanika:", err);
+            alert("Chyba při načítání účtu mechanika: " + err);
+        }
+    }
+
+    async function pridatPlatbuMechanikovi() {
+        if (jeServisak) return;
+
+        const datum = document.getElementById('mechPayDate').value;
+        const castka = parseInt(document.getElementById('mechPayAmount').value);
+        const poznamka = document.getElementById('mechPayNote').value.trim();
+        const btn = document.getElementById('btnAddMechPay');
+
+        if (!datum || isNaN(castka) || castka === 0) {
+            alert("Zadejte platné datum a nenulovou částku v Kč!");
+            return;
+        }
+
+        const novyZaznam = {
+            id: Date.now(),
+            datum: datum,
+            castka: castka,
+            poznamka: poznamka || "Záloha / platba mechanikovi"
+        };
+
+        try {
+            if (btn) { btn.disabled = true; btn.innerText = "⏳ UKLÁDÁM..."; }
+            const docRef = await db.collection("pokladna_mechanik").add(novyZaznam);
+            novyZaznam.docId = docRef.id;
+            platbyMechanikovi.push(novyZaznam);
+
+            document.getElementById('mechPayAmount').value = "";
+            document.getElementById('mechPayNote').value = "";
+            vykreslitPokladnuMechanika();
+        } catch (err) {
+            alert("Chyba při ukládání platby: " + err);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = "➕ ZAPSAT PŘEDANOU ČÁSTKU"; }
+        }
+    }
+
+    async function smazatPlatbuMechanikovi(docId) {
+        if (jeServisak) return;
+        if (!confirm("Opravdu chcete smazat tuto zapsanou platbu mechanikovi?")) return;
+
+        try {
+            await db.collection("pokladna_mechanik").doc(docId).delete();
+            platbyMechanikovi = platbyMechanikovi.filter(p => p.docId !== docId);
+            vykreslitPokladnuMechanika();
+        } catch (err) {
+            alert("Chyba při mazání záznamu: " + err);
+        }
+    }
+
+    // NEVRATNÉ ODŠKRTNUTÍ (ZAÚČTOVÁNÍ) OPRAVY DO BILANCE MECHANIKA
+    async function odskrtnoutOpravuMechanika(cardDocId, nakladId, btnEl) {
+        if (jeServisak) return;
+
+        const polozka = vsechnyKartyDataStav.find(
+            n => String(n.cardDocId) === String(cardDocId) && String(n.id) === String(nakladId)
+        );
+        if (!polozka) {
+            alert("Chyba: Položka nebyla nalezena. Klikněte na Obnovit.");
+            return;
+        }
+        if (polozka.vyuctovanoMechanik === true) {
+            return; // Již odškrtnuto - nelze vrátit
+        }
+
+        const cena = parseInt(polozka.cena) || 0;
+        const potvrzeni = confirm(
+            `POTVRZENÍ ODŠKRTNUTÍ OPRAVY:\n\n` +
+            `🚗 Vozidlo: ${polozka.autoNazev} (${polozka.autoSpz})\n` +
+            `🔧 Oprava/díl: ${polozka.popis}\n` +
+            `💰 Částka k odečtení: ${cena.toLocaleString('cs-CZ')} Kč\n\n` +
+            `Jakmile položku odškrtnete, započítá se do zálohy/dluhu mechanika a AKCI UŽ NELZE VRÁTIT ZPĚT.\n\nChcete pokračovat?`
+        );
+        if (!potvrzeni) return;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerText = "⏳ Ukládám...";
+        }
+
+        try {
+            const docRef = db.collection("karty_vozidel").doc(String(cardDocId));
+            const docSnap = await docRef.get();
+            if (!docSnap.exists) {
+                throw new Error("Karta vozidla v databázi neexistuje.");
+            }
+
+            const kartaData = docSnap.data();
+            const seznamNakladu = Array.isArray(kartaData.naklady) ? kartaData.naklady : [];
+            const idx = seznamNakladu.findIndex(item => String(item.id) === String(nakladId));
+
+            if (idx === -1) {
+                throw new Error("Záznam opravy nebyl v kartě vozidla nalezen.");
+            }
+
+            const dnesText = new Date().toLocaleDateString("cs-CZ");
+            seznamNakladu[idx].vyuctovanoMechanik = true;
+            seznamNakladu[idx].vyuctovanoDatum = dnesText;
+
+            await docRef.update({ naklady: seznamNakladu });
+
+            // Aktualizace lokálního stavu bez nutnosti znovu stahovat celou DB
+            polozka.vyuctovanoMechanik = true;
+            polozka.vyuctovanoDatum = dnesText;
+
+            if (String(aktivniKartaAutoId) === String(cardDocId) && Array.isArray(aktivniKartaData.naklady)) {
+                const localIdx = aktivniKartaData.naklady.findIndex(item => String(item.id) === String(nakladId));
+                if (localIdx !== -1) {
+                    aktivniKartaData.naklady[localIdx].vyuctovanoMechanik = true;
+                    aktivniKartaData.naklady[localIdx].vyuctovanoDatum = dnesText;
+                }
+            }
+
+            vykreslitPokladnuMechanika();
+        } catch (err) {
+            alert("Chyba při odškrtávání opravy: " + err.message);
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerText = "⏳ Odečíst";
+            }
+        }
+    }
+
+    function vynulovatFiltrMechanika() {
+        document.getElementById('mechFilterOd').value = "";
+        document.getElementById('mechFilterDo').value = "";
+        document.getElementById('mechFilterAuto').value = "";
+        document.getElementById('mechFilterStav').value = "vse";
+        document.getElementById('mechFilterZdroj').value = "servis";
+        vykreslitPokladnuMechanika();
+    }
+
+    function formatDatumCz(isoDatum) {
+        if (!isoDatum) return "-";
+        if (isoDatum.includes("-")) {
+            const p = isoDatum.split("-");
+            if (p.length === 3) return `${p[2]}.${p[1]}.${p[0]}`;
+        }
+        return isoDatum;
+    }
+
+    function vykreslitPokladnuMechanika() {
+        const paidBody = document.getElementById('mechPaidBody');
+        const spentBody = document.getElementById('mechSpentBody');
+        if (!paidBody || !spentBody) return;
+
+        const filterOd = document.getElementById('mechFilterOd') ? document.getElementById('mechFilterOd').value : "";
+        const filterDo = document.getElementById('mechFilterDo') ? document.getElementById('mechFilterDo').value : "";
+        const filterAuto = document.getElementById('mechFilterAuto') ? document.getElementById('mechFilterAuto').value : "";
+        const filterStav = document.getElementById('mechFilterStav') ? document.getElementById('mechFilterStav').value : "vse";
+        const filterZdroj = document.getElementById('mechFilterZdroj') ? document.getElementById('mechFilterZdroj').value : "servis";
+
+        // CELKOVÉ SOUČTY PRO SPODNÍ BILANCI (ze všech záznamů vybraného zdroje bez ohledu na pohledový filtr stavu/auta, pokud není omezeno datem)
+        let globalVyplaceno = 0;
+        platbyMechanikovi.forEach(p => {
+            if (filterOd && (p.datum || "") < filterOd) return;
+            if (filterDo && (p.datum || "") > filterDo) return;
+            globalVyplaceno += (parseInt(p.castka) || 0);
+        });
+
+        let globalOdecteno = 0;
+        let globalCekajici = 0;
+        let pocetCekajicich = 0;
+
+        vsechnyKartyDataStav.forEach(n => {
+            const autor = n.autor || 'admin';
+            if (filterZdroj === 'servis' && autor !== 'servis') return;
+            if (filterOd && (n.datum || "") < filterOd) return;
+            if (filterDo && (n.datum || "") > filterDo) return;
+            if (filterAuto && String(n.autoId) !== String(filterAuto)) return;
+
+            const cena = parseInt(n.cena) || 0;
+            if (n.vyuctovanoMechanik === true) {
+                globalOdecteno += cena;
+            } else {
+                globalCekajici += cena;
+                pocetCekajicich++;
+            }
+        });
+
+        // 1. VYKRESLENÍ LEVÉ TABULKY (Vyplacené peníze / zálohy)
+        const filtrovanePlatby = platbyMechanikovi
+            .filter(p => {
+                if (filterOd && (p.datum || "") < filterOd) return false;
+                if (filterDo && (p.datum || "") > filterDo) return false;
+                return true;
+            })
+            .sort((a, b) => {
+                const cmp = (b.datum || "").localeCompare(a.datum || "");
+                return cmp !== 0 ? cmp : ((b.id || 0) - (a.id || 0));
+            });
+
+        if (filtrovanePlatby.length === 0) {
+            paidBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:18px;">Zatím žádné zapsané platby / zálohy.</td></tr>`;
+        } else {
+            paidBody.innerHTML = filtrovanePlatby.map(p => {
+                const c = parseInt(p.castka) || 0;
+                const znamenko = c >= 0 ? "+" : "";
+                const tridaBarvy = c >= 0 ? "plus" : "minus";
+                return `
+                    <tr>
+                        <td class="nowrap"><strong>${formatDatumCz(p.datum)}</strong></td>
+                        <td>${p.poznamka || "-"}</td>
+                        <td class="number-col ${tridaBarvy}">${znamenko}${c.toLocaleString('cs-CZ')} Kč</td>
+                        <td style="text-align:center;">
+                            <button type="button" class="btn-delete" style="padding:3px 7px; font-size:11px;" onclick="smazatPlatbuMechanikovi('${p.docId}')">❌</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 2. VYKRESLENÍ PRAVÉ TABULKY (Práce a díly z karet vozidel s tlačítkem pro nevratné odškrtnutí)
+        const filtrovaneOpravy = vsechnyKartyDataStav
+            .filter(n => {
+                const autor = n.autor || 'admin';
+                if (filterZdroj === 'servis' && autor !== 'servis') return false;
+                if (filterOd && (n.datum || "") < filterOd) return false;
+                if (filterDo && (n.datum || "") > filterDo) return false;
+                if (filterAuto && String(n.autoId) !== String(filterAuto)) return false;
+                if (filterStav === 'cekajici' && n.vyuctovanoMechanik === true) return false;
+                if (filterStav === 'odectene' && n.vyuctovanoMechanik !== true) return false;
+                return true;
+            })
+            .sort((a, b) => {
+                // Nevyřízené (čekající) můžeme řadit chronologicky podle data shora dolů
+                const cmp = (b.datum || "").localeCompare(a.datum || "");
+                return cmp !== 0 ? cmp : ((b.id || 0) - (a.id || 0));
+            });
+
+        if (filtrovaneOpravy.length === 0) {
+            spentBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:18px;">Žádné opravy neodpovídají zvolenému filtru.</td></tr>`;
+        } else {
+            spentBody.innerHTML = filtrovaneOpravy.map(n => {
+                const cena = parseInt(n.cena) || 0;
+                const jeOdecteno = n.vyuctovanoMechanik === true;
+                const trClass = jeOdecteno ? 'mech-row-settled' : 'mech-row-pending';
+                const kmText = n.km ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">🛣️ ${parseInt(n.km).toLocaleString('cs-CZ')} km</div>` : '';
+                const spzBadge = n.autoSpz ? `<span class="car-mini-badge">${n.autoSpz}</span>` : '';
+
+                const akceHtml = jeOdecteno
+                    ? `<div class="badge-settled-locked" title="Trvale odečteno a uzamčeno">
+                           <span>✔️ Odečteno</span>
+                           ${n.vyuctovanoDatum ? `<small style="font-weight:600; color:#64748b; font-size:10px;">${n.vyuctovanoDatum}</small>` : ''}
+                       </div>`
+                    : `<button type="button" class="btn-settle-pending" onclick="odskrtnoutOpravuMechanika('${n.cardDocId}', '${n.id}', this)" title="Kliknutím trvale odečtete ze zálohy / započítáte do bilance">
+                           ⏳ Odečíst
+                       </button>`;
+
+                return `
+                    <tr class="${trClass}">
+                        <td class="nowrap"><strong>${formatDatumCz(n.datum)}</strong></td>
+                        <td class="nowrap">
+                            <div style="font-weight:800; color:#0f172a;">🚗 ${n.autoNazev || "Vůz"}</div>
+                            ${spzBadge}
+                            ${kmText}
+                        </td>
+                        <td><strong>${n.popis || "-"}</strong></td>
+                        <td class="number-col ${jeOdecteno ? 'minus' : ''}" style="font-weight:800;">
+                            -${cena.toLocaleString('cs-CZ')} Kč
+                        </td>
+                        <td style="text-align:center; vertical-align:middle;">
+                            ${akceHtml}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 3. AKTUALIZACE SOUČTŮ A SPODNÍ BILANCE (POUZE ODŠKRTNUTÉ POLOŽKY OVLIVŇUJÍ ZŮSTATEK!)
+        document.getElementById('mechTotalPaid').innerText = `+${globalVyplaceno.toLocaleString('cs-CZ')} Kč`;
+        document.getElementById('mechTotalSpentSettled').innerText = `-${globalOdecteno.toLocaleString('cs-CZ')} Kč`;
+        document.getElementById('mechTotalSpentPending').innerText = `${globalCekajici.toLocaleString('cs-CZ')} Kč (${pocetCekajicich}×)`;
+
+        const rozdil = globalVyplaceno - globalOdecteno;
+        const box = document.getElementById('mechBalanceBox');
+        const valEl = document.getElementById('mechBalanceValue');
+        const expEl = document.getElementById('mechBalanceExplanation');
+        const subEl = document.getElementById('mechBalanceSubtitle');
+        const pendingNoteEl = document.getElementById('mechBalancePendingNote');
+
+        if (rozdil > 0) {
+            box.className = 'ledger-balance-box balance-positive';
+            subEl.innerText = 'PŘEPLATEK / ZÁLOHA U MECHANIKA (PO ODEČTENÍ ODŠKRTNUTÝCH OPRAV)';
+            valEl.innerText = `+${rozdil.toLocaleString('cs-CZ')} Kč`;
+            expEl.innerText = `Mechanik dluží vám (má u sebe vaši zbývající zálohu ${rozdil.toLocaleString('cs-CZ')} Kč).`;
+        } else if (rozdil < 0) {
+            const dluh = Math.abs(rozdil);
+            box.className = 'ledger-balance-box balance-negative';
+            subEl.innerText = 'NEDOPLATEK MECHANIKOVI (ZA ODŠKRTNUTÉ OPRAVY)';
+            valEl.innerText = `-${dluh.toLocaleString('cs-CZ')} Kč`;
+            expEl.innerText = `Vy dlužíte mechanikovi doplatit ${dluh.toLocaleString('cs-CZ')} Kč za potvrzené opravy a díly.`;
+        } else {
+            box.className = 'ledger-balance-box balance-zero';
+            subEl.innerText = 'AKTUÁLNÍ BILANCE S MECHANIKEM (PODLE ODŠKRTNUTÝCH OPRAV)';
+            valEl.innerText = `0 Kč`;
+            expEl.innerText = `Účet je u všech odškrtnutých oprav plně vyrovnaný.`;
+        }
+
+        if (pocetCekajicich > 0) {
+            const projekcePoOdskrtnuti = rozdil - globalCekajici;
+            const projText = projekcePoOdskrtnuti >= 0
+                ? `zůstane záloha +${projekcePoOdskrtnuti.toLocaleString('cs-CZ')} Kč`
+                : `bude nedoplatek ${projekcePoOdskrtnuti.toLocaleString('cs-CZ')} Kč`;
+            pendingNoteEl.innerHTML = `ℹ️ V tabulce čeká ještě <strong>${pocetCekajicich} neodečtených oprav</strong> za <strong>${globalCekajici.toLocaleString('cs-CZ')} Kč</strong> (po jejich odškrtnutí ${projText}).`;
+        } else {
+            pendingNoteEl.innerText = "✅ Všechny zapsané opravy od servisu jsou již odškrtnuté a započítané.";
         }
     }
 
@@ -1836,6 +2485,7 @@
 
         if (u.toLowerCase() === "admin" && overitHesloAdmina(p)) {
             prihlasenyUzivatel = "admin";
+            jeServisak = false;
             document.getElementById('logUser').value = "";
             document.getElementById('logPass').value = "";
             if (document.getElementById('welcomeUserEnter')) {
@@ -1870,6 +2520,7 @@
 
         if (found) {
             prihlasenyUzivatel = loggedInUser;
+            jeServisak = false;
             document.getElementById('logUser').value = "";
             document.getElementById('logPass').value = "";
             if (document.getElementById('welcomeUserEnter')) {
@@ -1938,6 +2589,7 @@
         const heslo = prompt("Zadejte heslo administrátora:");
         if (heslo === null) return;
         if (overitHesloAdmina(heslo)) {
+            jeServisak = false;
             prepnout('sec-reg'); 
         } else {
             alert("Nesprávné administrátorské heslo!");
@@ -1995,6 +2647,12 @@
         const heslo = prompt("Zadejte heslo administrátora:");
         if (heslo === null) return;
         if (overitHesloAdmina(heslo)) {
+            jeServisak = false;
+            const btnOdhlasitServis = document.getElementById('btnOdhlasitServis');
+            if (btnOdhlasitServis) btnOdhlasitServis.remove();
+            const btnBackCards = document.querySelector('#sec-fleet-cards .btn-back-cards');
+            if (btnBackCards) btnBackCards.style.display = 'inline-flex';
+
             prepnout('sec-database');
             spustitPosluchacUzaverek(() => zkontrolovatBliziciSeSTK());
         } else {
@@ -2730,11 +3388,16 @@
             }
 
             const trClass = zapsal === 'servis' ? 'class="servisni-radek"' : '';
+            // V kartě auta neukazujeme mechanikovi interní stav zúčtování, pouze adminovi drobnou fajfku
+            const adminSettleTag = (!jeServisak && n.vyuctovanoMechanik)
+                ? ` <span title="Odečteno v účtu mechanika" style="color:#15803d; font-weight:bold;">✔️</span>`
+                : '';
+
             html += `
                 <tr ${trClass}>
                     <td class="nowrap">${zobrazitDatum}</td>
                     <td class="number-col">${n.km ? n.km + ' km' : '-'}</td>
-                    <td>${n.popis}</td>
+                    <td>${n.popis}${adminSettleTag}</td>
                     <td class="number-col minus">-${n.cena} Kč</td>
                     <td style="text-align:center;">
                         ${jeServisak ? '' : `<button class="btn-delete" style="padding:3px 6px; font-size:11px;" onclick="smazatNakladKarty(${n.id})">❌</button>`}
@@ -2797,7 +3460,8 @@
             km: km,
             popis: txt,
             cena: pri,
-            autor: jeServisak ? 'servis' : 'admin'
+            autor: jeServisak ? 'servis' : 'admin',
+            vyuctovanoMechanik: false
         };
 
         aktivniKartaData.naklady.push(novyNaklad);
@@ -2813,7 +3477,12 @@
     }
 
     function smazatNakladKarty(nakladId) {
-        if(confirm("Opravdu si přejete smazat tento náklad / opravu z historie?")) {
+        const cil = aktivniKartaData.naklady.find(n => n.id === nakladId);
+        const varovani = (cil && cil.vyuctovanoMechanik)
+            ? "POZOR: Tato oprava už byla odškrtnuta v účtu mechanika! Smazáním se odstraní i z jeho vyúčtování. Opravdu pokračovat?"
+            : "Opravdu si přejete smazat tento náklad / opravu z historie?";
+
+        if(confirm(varovani)) {
             aktivniKartaData.naklady = aktivniKartaData.naklady.filter(n => n.id !== nakladId);
             db.collection("karty_vozidel").doc(aktivniKartaAutoId.toString()).set(aktivniKartaData).then(() => {
                 kartyStazenyProStatistiky = false;
@@ -3176,7 +3845,13 @@
                 const nazevAuta = carObj ? `${carObj.nazev} (${carObj.spz})` : `Vůz ID ${autoId}`;
 
                 if (data.naklady) {
-                    data.naklady.forEach(n => vsechnyKartyDataStav.push({...n, autoNazev: carObj ? carObj.nazev : "Neznámé"}));
+                    data.naklady.forEach(n => vsechnyKartyDataStav.push({
+                        ...n,
+                        cardDocId: autoId,
+                        autoId: carObj ? carObj.id : parseInt(autoId),
+                        autoNazev: carObj ? carObj.nazev : "Neznámé",
+                        autoSpz: carObj ? carObj.spz : "-"
+                    }));
                 }
                 
                 if (data.stk && data.stk.trim() !== "") {
@@ -3294,7 +3969,6 @@
 
         prepnout('sec-statistics');
 
-        // Pro nejpřesnější párování tankovacích cyklů mezi řidiči načteme rovnou plnou historii
         nacistKompletniHistorii(() => {
             naplnFiltryStatistik();
             if (kartyStazenyProStatistiky) {
@@ -3306,8 +3980,15 @@
                         let data = doc.data();
                         let carObj = auta.find(a => a.id.toString() === doc.id);
                         let carName = carObj ? carObj.nazev : "Neznámé";
+                        let carSpz = carObj ? carObj.spz : "-";
                         if (data.naklady) {
-                            data.naklady.forEach(n => vsechnyKartyDataStav.push({...n, autoNazev: carName}));
+                            data.naklady.forEach(n => vsechnyKartyDataStav.push({
+                                ...n,
+                                cardDocId: doc.id,
+                                autoId: carObj ? carObj.id : parseInt(doc.id),
+                                autoNazev: carName,
+                                autoSpz: carSpz
+                            }));
                         }
                     });
                     kartyStazenyProStatistiky = true;
@@ -3408,7 +4089,6 @@
     function vykreslitPokrocileGrafy(uzaverky, opravy, vybraneAuto, vybranyRidic, dateFromF, dateToF) {
         if (typeof Chart === 'undefined') return;
 
-        // 0. NOVÁ ANALÝZA EKONOMIKY JÍZDY ŘIDIČŮ (PODLE REÁLNÝCH KM V TANKOVACÍCH CYKLECH)
         znicGraf('driverEcoDelta');
         const ecoZebricek = analyzujSpotrebuRidicuPodleKm(uzaverky, vybraneAuto, vybranyRidic, dateFromF, dateToF);
 
@@ -3493,7 +4173,6 @@
         }
         const barvyAut = ['#2563eb', '#dc2626', '#d97706', '#7c3aed', '#0d9488', '#ea580c', '#0891b2', '#db2777', '#4f46e5', '#16a34a'];
 
-        // 1. DOCHÁZKA ŘIDIČŮ
         znicGraf('drivers');
         let aktivitaRidicu = {};
         if (vybranyRidic === 'VSICHNI') {
@@ -3527,7 +4206,6 @@
             });
         }
 
-        // PŘÍPRAVA DAT SPOTŘEBY VOZIDEL
         let souhrnAutSpotreba = {};
         let tankovaniAutaChronologicky = {};
         const chronologickeUzaverky = [...uzaverky].sort((a, b) => (a.id || 0) - (b.id || 0));
@@ -3549,7 +4227,6 @@
             }
         });
 
-        // 2. SROVNÁNÍ REÁLNÉ PRŮMĚRNÉ SPOTŘEBY VOZIDEL VEDLE SEBE
         znicGraf('consumptionBar');
         const autaSeSpotrebou = seznamAut.map(auto => {
             const s = souhrnAutSpotreba[auto];
@@ -3598,7 +4275,6 @@
             });
         }
 
-        // 3. TREND SPOTŘEBY V ČASE (KLOUZAVÝ PRŮMĚR POSLEDNÍCH 3 TANKOVÁNÍ)
         znicGraf('consumption');
         const vyhlazenaSpotrebaDne = {};
         Object.keys(tankovaniAutaChronologicky).forEach(auto => {
@@ -3651,7 +4327,6 @@
             });
         }
 
-        // 4. FINANČNÍ BILANCE
         znicGraf('financials');
         let finData = {};
         serazeneDny.forEach(k => finData[k] = { trzba: 0, odevzdano: 0, naklady: 0 });
@@ -3691,7 +4366,6 @@
             });
         }
 
-        // 5. NÁJEZD VOZIDEL
         znicGraf('mileage');
         let najezdData = {};
         let celkemKmAuta = {};
@@ -3727,7 +4401,6 @@
             });
         }
 
-        // 6. VÝVOJ CENY PALIVA
         znicGraf('fuelPrice');
         let dataNafta = {};
         uzaverky.forEach(u => {
