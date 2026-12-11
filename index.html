@@ -2,12 +2,14 @@
 <html lang="cs">
 <head>
     <meta charset="UTF-8">
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="icon" type="image/png" href="favicon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Green Taxi">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Green Taxi Domažlice - Uzávěrky v6.0.0</title>
+    <title>Green Taxi Domažlice - Uzávěrky v6.2.0</title>
     <style>
         :root {
             --primary-color: #2e7d32; 
@@ -55,11 +57,27 @@
             cursor: pointer; 
             font-size: 24px; 
             margin-top: 5px;
-            margin-bottom: 20px; 
+            margin-bottom: 10px; 
             text-transform: uppercase; 
             letter-spacing: 0.5px;
             font-weight: 800;
         }
+
+        .db-status {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .db-status-wrap {
+            text-align: center;
+        }
+        .db-connecting { background: #fef3c7; color: #b45309; }
+        .db-online { background: #dcfce7; color: #15803d; }
+        .db-error { background: #fee2e2; color: #b91c1c; }
 
         h3 { 
             border-bottom: 3px solid var(--primary-light); 
@@ -70,9 +88,9 @@
         }
         
         .box { display: none; }
-        .active { display: block; animation: fadeIn 0.25s ease-out; }
+        .active { display: block; animation: fadeIn 0.2s ease-out; }
         @keyframes fadeIn { 
-            from { opacity: 0; transform: translateY(8px); } 
+            from { opacity: 0; transform: translateY(6px); } 
             to { opacity: 1; transform: translateY(0); } 
         }
         
@@ -541,13 +559,18 @@
         .stat-card.expense .value { color: var(--danger-color); }
         .chart-container {
             position: relative;
-            height: 300px;
+            height: 320px;
             width: 100%;
             background: #fff;
-            padding: 10px;
+            padding: 12px;
             border: 1px solid var(--border-light);
             border-radius: 12px;
-            margin-bottom: 15px;
+            margin-bottom: 18px;
+        }
+        .chart-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: -4px 0 8px 0;
         }
 
         .admin-grid-btn {
@@ -561,19 +584,103 @@
         @media (min-width: 480px) {
             .admin-grid-btn { font-size: 13px; padding: 12px; }
         }
+
+        .success-card {
+            text-align: center;
+            padding: 25px 15px;
+            background: #f0fdf4;
+            border: 2px solid #86efac;
+            border-radius: 16px;
+            margin: 10px 0 20px 0;
+        }
+        .success-icon {
+            width: 76px;
+            height: 76px;
+            background: var(--primary-color);
+            color: #fff;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin-bottom: 12px;
+            box-shadow: 0 10px 15px -3px rgba(46, 125, 50, 0.3);
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .success-summary {
+            background: #ffffff;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 15px auto 0 auto;
+            max-width: 400px;
+            text-align: left;
+            font-size: 15px;
+        }
+        .success-summary div {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .success-summary div:last-child {
+            border-bottom: none;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--primary-color);
+            padding-top: 10px;
+        }
+        .save-progress-note {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary-color);
+            min-height: 20px;
+            margin-bottom: 8px;
+        }
+        .archive-load-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: #f1f5f9;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .eco-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .eco-bad { background: #fee2e2; color: #b91c1c; }
+        .eco-good { background: #dcfce7; color: #15803d; }
+        .eco-neutral { background: #f1f5f9; color: #475569; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <h2 onclick="vstoupitDoDatabaze()">Green Taxi Domažlice</h2>
+    <div class="db-status-wrap">
+        <span id="dbStatusBadge" class="db-status db-connecting">⏳ Připojování k databázi...</span>
+    </div>
 
-    <div id="sec-login" class="box">
+    <div id="sec-login" class="box active">
         <h3>Přihlášení řidiče</h3>
         <input type="text" id="logUser" placeholder="Uživatelské jméno" autocomplete="username">
-        <input type="password" id="logPass" placeholder="Heslo" autocomplete="current-password">
+        <input type="password" id="logPass" placeholder="Heslo" autocomplete="current-password" onkeydown="if(event.key==='Enter') prihlasit()">
         <div class="nav-buttons">
-            <button onclick="prihlasit()">PŘIHLÁSIT SE</button>
+            <button id="btnPrihlasit" onclick="prihlasit()">PŘIHLÁSIT SE</button>
             <button class="secondary-btn" onclick="vstoupitAdmin()">REGISTRACE (ADMIN)</button>
             <button class="secondary-btn" style="background-color: #f59e0b; color: white;" onclick="vstoupitServis()">🔧 SERVIS</button>
         </div>
@@ -685,6 +792,19 @@
         </div>
     </div>
 
+    <div id="sec-success" class="box">
+        <div class="success-card">
+            <div class="success-icon">✓</div>
+            <h3 style="border:none; color: var(--primary-color); font-size: 22px; margin-bottom: 4px;">UZÁVĚRKA ÚSPĚŠNĚ ULOŽENA!</h3>
+            <p style="margin: 0; color: var(--text-muted); font-size: 14px;">Záznam byl zapsán do databáze a tachometr vozidla aktualizován.</p>
+            <div class="success-summary" id="successSummaryBox"></div>
+        </div>
+        <div class="nav-buttons">
+            <button onclick="dokoncitAodhlasit()" style="padding: 18px; font-size: 17px;">HOTOVO – ODHLÁSIT SE</button>
+            <button class="secondary-btn" onclick="prepnout('sec-fleet'); vykreslitAuta();">ZADAT DALŠÍ VOZIDLO</button>
+        </div>
+    </div>
+
     <div id="sec-database" class="box">
         <h3>Archiv uzávěrek (Admin)</h3>
         
@@ -708,10 +828,15 @@
         <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="processedImportCSV(event)">
 
         <div class="filter-container" style="grid-template-columns: 1fr 1fr;">
-            <div><span class="filter-label">Datum od</span><input type="date" id="dateFromFilter" onchange="vykreslitDatabazi()"></div>
-            <div><span class="filter-label">Datum do</span><input type="date" id="dateToFilter" onchange="vykreslitDatabazi()"></div>
-            <div><span class="filter-label">Vozidlo</span><select id="carFilter" onchange="vykreslitDatabazi()"></select></div>
-            <div><span class="filter-label">Řidič</span><select id="driverFilter" onchange="vykreslitDatabazi()"></select></div>
+            <div><span class="filter-label">Datum od</span><input type="date" id="dateFromFilter" onchange="priZmeneFiltruArchivu()"></div>
+            <div><span class="filter-label">Datum do</span><input type="date" id="dateToFilter" onchange="vykreslitDatabazi(true)"></div>
+            <div><span class="filter-label">Vozidlo</span><select id="carFilter" onchange="vykreslitDatabazi(true)"></select></div>
+            <div><span class="filter-label">Řidič</span><select id="driverFilter" onchange="vykreslitDatabazi(true)"></select></div>
+        </div>
+
+        <div class="archive-load-bar">
+            <span id="archiveLoadInfo">Načteno posledních 150 uzávěrek (rychlý režim)</span>
+            <button id="btnLoadFullHistory" type="button" onclick="nacistKompletniHistorii()" style="width: auto; padding: 6px 12px; font-size: 12px; background: #334155;">📚 Načíst kompletní historii</button>
         </div>
         
         <div class="table-responsive">
@@ -722,7 +847,7 @@
                         <th style="min-width: 90px;">Datum / Čas</th> 
                         <th>Řidič</th>
                         <th>Vozidlo</th>
-                        <th>Obalka</th>
+                        <th>Obálka</th>
                         <th class="number-col">Ujeto</th>
                         <th class="number-col">Km Start</th>
                         <th class="number-col">Km Cíl</th>
@@ -772,7 +897,7 @@
         <button class="secondary-btn" onclick="prepnout('sec-database')" style="margin-bottom: 15px; padding: 12px; font-size: 15px;">⬅️ ZPĚT DO ARCHIVU</button>
 
         <div class="filter-container" style="background: #f0fdf4; border-color: #bbf7d0; grid-template-columns: 1fr 1fr;">
-            <div><span class="filter-label">Zobrazit Od</span><input type="date" id="statDateFrom" onchange="vykreslitStatistiky()"></div>
+            <div><span class="filter-label">Zobrazit Od</span><input type="date" id="statDateFrom" onchange="priZmeneDataStatistik()"></div>
             <div><span class="filter-label">Zobrazit Do</span><input type="date" id="statDateTo" onchange="vykreslitStatistiky()"></div>
             <div><span class="filter-label">Zobrazit vozidlo:</span><select id="statCarFilter" onchange="vykreslitStatistiky()"><option value="CELA_FIRMA">-- Všechna vozidla --</option></select></div>
             <div><span class="filter-label">Zobrazit řidiče:</span><select id="statDriverFilter" onchange="vykreslitStatistiky()"><option value="VSICHNI">-- Všichni řidiči --</option></select></div>
@@ -801,29 +926,65 @@
                 <div class="value" id="statOpravy">0 Kč</div>
             </div>
             <div class="stat-card">
-                <h4>Počet uzávěrek</h4>
+                <h4>Počet uzávěrek (směn)</h4>
                 <div class="value" id="statPocetUzaverek">0</div>
             </div>
         </div>
 
-        <h3 style="margin-top: 25px; font-size: 16px;">Vývoj ceny nafty (Kč / litr)</h3>
+        <!-- NOVÁ SEKCE: SPRAVEDLIVÁ ANALÝZA SPOTŘEBY ŘIDIČŮ NA SDÍLENÝCH AUTECH -->
+        <h3 style="margin-top: 25px; font-size: 16px;">🏆 Ekonomika jízdy řidičů – kdo jezdí dráž a kdo úsporněji (vůči průměru auta)</h3>
+        <p class="chart-hint">Každé tankování se poměrně rozpočítá mezi všechny řidiče, kteří s autem od předchozího tankování jeli, přesně podle počtu jimi ujetých km. Červená (+): řidič zvedá spotřebu auta nad jeho normál | Zelená (-): řidič jezdí úsporněji než průměr daného vozu.</p>
         <div class="chart-container">
-            <canvas id="chartFuelPrice"></canvas>
+            <canvas id="chartDriverEcoDelta"></canvas>
         </div>
 
-        <h3 style="margin-top: 25px; font-size: 16px;">Průměrná spotřeba vozidel (litry / 100 km)</h3>
+        <div class="table-responsive" style="margin-top: -8px; margin-bottom: 24px; max-height: 360px;">
+            <table class="bill-table">
+                <thead>
+                    <tr>
+                        <th>Pořadí a řidič</th>
+                        <th class="number-col">Ujeto v cyklech</th>
+                        <th class="number-col">Připsané palivo</th>
+                        <th class="number-col">Vážená spotřeba</th>
+                        <th class="number-col">Normál aut</th>
+                        <th style="text-align:center;">Vliv řidiče (+/-)</th>
+                        <th class="number-col">Dopad v Kč</th>
+                    </tr>
+                </thead>
+                <tbody id="driverEcoTableBody"></tbody>
+            </table>
+        </div>
+
+        <h3 style="margin-top: 25px; font-size: 16px;">👥 Docházka a aktivita řidičů (počet odjetých směn v období)</h3>
+        <div class="chart-container">
+            <canvas id="chartDrivers"></canvas>
+        </div>
+
+        <h3 style="margin-top: 25px; font-size: 16px;">⛽ Srovnání reálné průměrné spotřeby aut (celkem litry / celkem km za období)</h3>
+        <p class="chart-hint">Eliminuje výkyvy z částečného dotankování. Zelená: do 6.5 l | Oranžová: 6.5–8.0 l | Červená: nad 8.0 l / 100 km.</p>
+        <div class="chart-container">
+            <canvas id="chartConsumptionBar"></canvas>
+        </div>
+
+        <h3 style="margin-top: 25px; font-size: 16px;">📉 Trend spotřeby v čase (klouzavý průměr posledních 3 tankování vozu)</h3>
+        <p class="chart-hint">Vyhlazuje skoky vzniklé dotankováním neplné nádrže a filtruje extrémní překlepy tachometru.</p>
         <div class="chart-container">
             <canvas id="chartConsumption"></canvas>
         </div>
 
-        <h3 style="margin-top: 25px; font-size: 16px;">Aktivita řidičů (četnost služeb v období)</h3>
+        <h3 style="margin-top: 25px; font-size: 16px;">💰 Finanční bilance po dnech (Tržba / Odevzdáno / Náklady)</h3>
         <div class="chart-container">
             <canvas id="chartFinancials"></canvas>
         </div>
 
-        <h3 style="margin-top: 25px; font-size: 16px;">Nájezd vozidel v čase (km podle dnů)</h3>
+        <h3 style="margin-top: 25px; font-size: 16px;">🚗 Nájezd vozidel v čase (km podle dnů)</h3>
         <div class="chart-container">
             <canvas id="chartMileage"></canvas>
+        </div>
+
+        <h3 style="margin-top: 25px; font-size: 16px;">📈 Vývoj ceny paliva (Kč / litr)</h3>
+        <div class="chart-container">
+            <canvas id="chartFuelPrice"></canvas>
         </div>
     </div>
 
@@ -841,12 +1002,12 @@
                 <h4>📋 Technické specifikace (Techničák)</h4>
                 
                 <label>VIN kód:</label>
-<div style="display: flex; gap: 8px; margin-bottom: 18px;">
-    <input type="text" id="cardVin" placeholder="Zadejte VIN kód" style="margin: 0; flex-grow: 1;">
-    <a href="https://dataovozidlech.cz/" target="_blank" onclick="return kopirovatAotevritVin(event)" style="margin: 0; width: auto; padding: 0 15px; background-color: #2e7d32; color: white; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 6px; font-weight: 500; cursor: pointer;">
-        📋 e-Techničák (Státní)
-    </a>
-</div>
+                <div style="display: flex; gap: 8px; margin-bottom: 18px;">
+                    <input type="text" id="cardVin" placeholder="Zadejte VIN kód" style="margin: 0; flex-grow: 1;">
+                    <a href="https://dataovozidlech.cz/" target="_blank" onclick="return kopirovatAotevritVin(event)" style="margin: 0; width: auto; padding: 0 15px; background-color: #2e7d32; color: white; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 6px; font-weight: 500; cursor: pointer;">
+                        📋 e-Techničák (Státní)
+                    </a>
+                </div>
                 
                 <label>Příští STK (Datum):</label>
                 <input type="date" id="cardStk">
@@ -858,11 +1019,11 @@
                 <input type="number" id="cardInterval" placeholder="např. 250000">
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; width: 100%;">
-    <label style="margin: 0;">Administrativní poznámka k autu:</label>
-    <a href="#" onclick="return kopirovatAotevritRz(event)" style="font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background-color: #f8f8f8; border: 1px solid #ccc;">
-    🛡️ Ověřit pojištění (ČKP)
-</a>
-</div>
+                    <label style="margin: 0;">Administrativní poznámka k autu:</label>
+                    <a href="#" onclick="return kopirovatAotevritRz(event)" style="font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background-color: #f8f8f8; border: 1px solid #ccc; color: #1e293b;">
+                        🛡️ Ověřit pojištění (ČKP)
+                    </a>
+                </div>
                 <textarea id="cardPoznamka" rows="3" placeholder="Pojištění, specifika auta..."></textarea>
 
                 <button id="btnUlozitKartaTech" onclick="ulozitUdajeKarty()" style="margin-top: 10px;">💾 ULOŽIT ÚDAJE KARTY</button>
@@ -1007,12 +1168,13 @@
 
 <div id="signOverlay">
     <div class="overlay-box" style="max-height:80vh; overflow-y:auto;">
-        <h3>Potvrzení identity a odeslání polohy</h3>
-        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px;">Zadejte své osobní přihlašovací heslo. Po potvrzení bude odeslána vaše aktuální GPS poloha pro potvrzení uzávěrky.</p>
-        <input type="password" id="signPass" placeholder="Heslo" style="margin-top:5px; margin-bottom:15px; background: #fff; border: 2px solid var(--primary-color);">
-        <div class="nav-buttons">
-            <button onclick="finalniPodpisOdeslani(this)">POTVRDIT A ULOŽIT</button>
-            <button class="secondary-btn" onclick="document.getElementById('signOverlay').style.display='none'">ZRUŠIT</button>
+        <h3>Potvrzení identity a uložení</h3>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 10px;">Zadejte své přihlašovací heslo pro elektronický podpis uzávěrky.</p>
+        <input type="password" id="signPass" placeholder="Heslo" onkeydown="if(event.key==='Enter') finalniPodpisOdeslani(document.getElementById('btnFinalSave'))" style="margin-top:5px; margin-bottom:10px; background: #fff; border: 2px solid var(--primary-color);">
+        <div id="saveProgressNote" class="save-progress-note"></div>
+        <div class="nav-buttons" style="margin-top: 8px;">
+            <button id="btnFinalSave" onclick="finalniPodpisOdeslani(this)">POTVRDIT A ULOŽIT</button>
+            <button id="btnCancelSave" class="secondary-btn" onclick="document.getElementById('signOverlay').style.display='none'">ZRUŠIT</button>
         </div>
     </div>
 </div>
@@ -1050,7 +1212,7 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
@@ -1064,13 +1226,37 @@
       appId: "1:822628550738:web:93a046849f310b3110378b"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
+    let db = null;
+    let ridiciNacteni = false;
+    let autaNactena = false;
+    let uzaverkyUnsubscribe = null;
+    let nactenaKompletniHistorie = false;
+    let databazeZmenenaProTabulku = true;
+    let spotrebaMapaCache = new Map();
+    let posledniZnamaPoloha = null;
 
-    // BEZPEČNOSTNÍ FUNKCE PRO OVĚŘENÍ HESLA
+    const VYCHOZI_LIMIT_ARCHIVU = 150;
+
+    function nastavStavDb(typ, text) {
+        const badge = document.getElementById('dbStatusBadge');
+        if (!badge) return;
+        badge.className = 'db-status ' + typ;
+        badge.innerText = text;
+    }
+
+    try {
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.firestore();
+    } catch (initErr) {
+        console.error("Kritická chyba inicializace Firebase:", initErr);
+        nastavStavDb('db-error', '❌ Chyba SDK: ' + initErr.message);
+    }
+
     function overitHesloAdmina(zadaneHeslo) {
         if (!zadaneHeslo) return false;
-        const tajnyKlic = [52, 56, 34, 53, 56, 55, 54]; // Maskované hodnoty
+        const tajnyKlic = [52, 56, 34, 53, 56, 55, 54];
         if (zadaneHeslo.length !== tajnyKlic.length) return false;
         
         for (let i = 0; i < zadaneHeslo.length; i++) {
@@ -1101,7 +1287,7 @@
         { id: 10, nazev: "Hyundai G10", spz: "5P6 7788", km: 0 }
     ];
 
-    let auta = defaultAuta;
+    let auta = [...defaultAuta];
     let prihlasenyUzivatel = "";
     let vybraneAuto = null;
     let docasneVypocty = {}; 
@@ -1111,7 +1297,347 @@
 
     let activeCharts = {};
     let vsechnyKartyDataStav = [];
+    let kartyStazenyProStatistiky = false;
     let SAZBA = 9; 
+
+    function aktualizujIndikatorPripojeni(zCache) {
+        if (ridiciNacteni && autaNactena) {
+            const suffix = zCache ? " • ověřuji..." : "";
+            nastavStavDb('db-online', `🟢 Připojeno (${Object.keys(ridici).length} účtů, ${auta.length} vozů)${suffix}`);
+        } else if (ridiciNacteni || autaNactena) {
+            nastavStavDb('db-online', '🟢 Připojeno k databázi');
+        }
+    }
+
+    function zpracujChybuFirestore(sekce, error) {
+        console.error(`Chyba Firebase (${sekce}):`, error);
+        const msg = (error && (error.code || error.message)) ? (error.code || error.message) : 'neznámá chyba';
+        nastavStavDb('db-error', `❌ Chyba DB (${sekce}): ${msg}`);
+    }
+
+    function prepoctiSpotrebuCache() {
+        spotrebaMapaCache.clear();
+        const tankovaniPodleAuta = {};
+
+        databaze.forEach(u => {
+            const litry = parseFloat(u.fuelLitry) || 0;
+            const pumpaKm = parseInt(u.fuelKm) || 0;
+            if (u.autoNazev && litry > 0 && pumpaKm > 0) {
+                if (!tankovaniPodleAuta[u.autoNazev]) tankovaniPodleAuta[u.autoNazev] = [];
+                tankovaniPodleAuta[u.autoNazev].push(u);
+            }
+        });
+
+        Object.keys(tankovaniPodleAuta).forEach(auto => {
+            tankovaniPodleAuta[auto].sort((a, b) => (parseInt(a.fuelKm) || 0) - (parseInt(b.fuelKm) || 0));
+            const seznam = tankovaniPodleAuta[auto];
+            for (let i = 0; i < seznam.length; i++) {
+                const akt = seznam[i];
+                const litry = parseFloat(akt.fuelLitry) || 0;
+                const pumpaKm = parseInt(akt.fuelKm) || 0;
+                const kmStart = parseInt(akt.kmStart) || 0;
+
+                if (i > 0 && pumpaKm > parseInt(seznam[i - 1].fuelKm)) {
+                    const diff = pumpaKm - parseInt(seznam[i - 1].fuelKm);
+                    spotrebaMapaCache.set(akt.docId, {
+                        spotreba: (litry / diff) * 100,
+                        kmInterval: diff,
+                        kmPredchoziPumpa: parseInt(seznam[i - 1].fuelKm),
+                        odhad: false
+                    });
+                } else if (pumpaKm > kmStart && kmStart > 0) {
+                    const diffSmena = pumpaKm - kmStart;
+                    spotrebaMapaCache.set(akt.docId, {
+                        spotreba: (litry / diffSmena) * 100,
+                        kmInterval: diffSmena,
+                        kmPredchoziPumpa: kmStart,
+                        odhad: true
+                    });
+                }
+            }
+        });
+    }
+
+    function spocitejSpotrebuZaznamu(zaznam) {
+        if (!zaznam) return null;
+        if (zaznam.docId && spotrebaMapaCache.has(zaznam.docId)) {
+            return spotrebaMapaCache.get(zaznam.docId);
+        }
+        const fuelLitry = parseFloat(zaznam.fuelLitry) || 0;
+        if (fuelLitry <= 0) return null;
+        const kmStart = parseInt(zaznam.kmStart) || 0;
+        const ujetoCelkem = parseInt(zaznam.ujetoCelkem) || Math.max(0, (parseInt(zaznam.kmCil) || 0) - kmStart);
+        if (ujetoCelkem > 0) {
+            return { spotreba: (fuelLitry / ujetoCelkem) * 100, kmInterval: ujetoCelkem, kmPredchoziPumpa: kmStart, odhad: true };
+        }
+        return null;
+    }
+
+    // CHYTRÝ VÝPOČET SPOTŘEBY ŘIDIČŮ PŘES TANKOVACÍ CYKLY (SDÍLENÁ NÁDRŽ MEZI VÍCE ŘIDIČŮ)
+    function analyzujSpotrebuRidicuPodleKm(filtrovaneObdobiUzaverky, vybraneAutoFiltr, vybranyRidicFiltr, dateFromStr, dateToStr) {
+        const fromTime = dateFromStr ? new Date(dateFromStr + 'T00:00:00').getTime() : null;
+        const toTime = dateToStr ? new Date(dateToStr + 'T23:59:59').getTime() : null;
+
+        const parsujCas = (datumTxt) => {
+            const m = (datumTxt || "").match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
+            return m ? new Date(m[3], m[2] - 1, m[1], 12, 0, 0).getTime() : 0;
+        };
+
+        // Seskupíme VŠECHNY načtené jízdy podle auta (abychom našli i směnu řidiče A před tankováním řidiče B)
+        const vsechnyJizdyAuta = {};
+        databaze.forEach(u => {
+            if (!u.autoNazev) return;
+            if (vybraneAutoFiltr !== 'CELA_FIRMA' && u.autoNazev !== vybraneAutoFiltr) return;
+            if (!vsechnyJizdyAuta[u.autoNazev]) vsechnyJizdyAuta[u.autoNazev] = [];
+            vsechnyJizdyAuta[u.autoNazev].push(u);
+        });
+
+        // 1. Nejprve zjistíme dlouhodobý normál (průměrnou spotřebu a cenu za litr) každého auta
+        const normalAuta = {};
+        let celkemCenaPaliva = 0, celkemLitruPaliva = 0;
+
+        Object.keys(vsechnyJizdyAuta).forEach(auto => {
+            const jizdy = vsechnyJizdyAuta[auto];
+            const tankovani = jizdy
+                .filter(u => (parseFloat(u.fuelLitry) || 0) > 0 && (parseInt(u.fuelKm) || 0) > 0)
+                .sort((a, b) => parseInt(a.fuelKm) - parseInt(b.fuelKm));
+
+            let autoL = 0, autoKm = 0;
+            for (let i = 1; i < tankovani.length; i++) {
+                const tPrev = parseInt(tankovani[i - 1].fuelKm);
+                const tCurr = parseInt(tankovani[i].fuelKm);
+                const litry = parseFloat(tankovani[i].fuelLitry) || 0;
+                const cena = parseFloat(tankovani[i].fuelCena) || 0;
+                const diff = tCurr - tPrev;
+                const rate = diff > 0 ? (litry / diff) * 100 : 0;
+
+                if (diff >= 35 && rate >= 2.5 && rate <= 22) {
+                    autoL += litry;
+                    autoKm += diff;
+                    if (cena > 0) {
+                        celkemCenaPaliva += cena;
+                        celkemLitruPaliva += litry;
+                    }
+                }
+            }
+            if (autoKm > 0) {
+                normalAuta[auto] = (autoL / autoKm) * 100; // l / 100 km daného vozu
+            }
+        });
+
+        const prumernaCenaLitru = celkemLitruPaliva > 0 ? (celkemCenaPaliva / celkemLitruPaliva) : 38.5;
+
+        // 2. Projdeme všechny tankovací cykly [tPrev -> tCurr], jejichž dotankování spadá do zvoleného období
+        // a rozdělíme natankované litry přesně podle překryvu kilometrů jednotlivých směn řidičů!
+        const statistikaRidice = {};
+
+        Object.keys(vsechnyJizdyAuta).forEach(auto => {
+            const jizdy = vsechnyJizdyAuta[auto];
+            const tankovani = jizdy
+                .filter(u => (parseFloat(u.fuelLitry) || 0) > 0 && (parseInt(u.fuelKm) || 0) > 0)
+                .sort((a, b) => parseInt(a.fuelKm) - parseInt(b.fuelKm));
+
+            const prumerTohotoAuta = normalAuta[auto] || 6.5;
+
+            for (let i = 1; i < tankovani.length; i++) {
+                const tZaznam = tankovani[i];
+                const casTankovani = parsujCas(tZaznam.datum);
+                if (fromTime && casTankovani < fromTime) continue;
+                if (toTime && casTankovani > toTime) continue;
+
+                const kmOd = parseInt(tankovani[i - 1].fuelKm);
+                const kmDo = parseInt(tZaznam.fuelKm);
+                const litryCyklu = parseFloat(tZaznam.fuelLitry) || 0;
+                const delkaCyklu = kmDo - kmOd;
+                if (delkaCyklu < 35) continue;
+
+                const spotrebaCykluNaKm = litryCyklu / delkaCyklu; // litrů na 1 km v tomto cyklu
+                const rate100 = spotrebaCykluNaKm * 100;
+                if (rate100 < 2.5 || rate100 > 22) continue;
+
+                // Najdeme všechny směny na tomto autě, které zasahují do intervalu tachometru (kmOd, kmDo)
+                let podilyRidicuVCyklu = {};
+                let zachyceneKmCelkem = 0;
+
+                jizdy.forEach(smena => {
+                    const sStart = parseInt(smena.kmStart) || 0;
+                    let sCil = parseInt(smena.kmCil) || 0;
+                    if (sCil <= sStart && (parseInt(smena.ujetoCelkem) || 0) > 0) {
+                        sCil = sStart + parseInt(smena.ujetoCelkem);
+                    }
+                    if (sCil <= sStart || !smena.ridic) return;
+
+                    // Překryv směny [sStart, sCil] s tankovacím cyklem [kmOd, kmDo]
+                    const prekryvStart = Math.max(sStart, kmOd);
+                    const prekryvCil = Math.min(sCil, kmDo);
+                    const ujetoVCyklu = prekryvCil - prekryvStart;
+
+                    if (ujetoVCyklu > 0) {
+                        podilyRidicuVCyklu[smena.ridic] = (podilyRidicuVCyklu[smena.ridic] || 0) + ujetoVCyklu;
+                        zachyceneKmCelkem += ujetoVCyklu;
+                    }
+                });
+
+                // Pokud v DB chyběla některá mezisměna, přepočítáme litry poměrně mezi zachycené km,
+                // jinak každý řidič dostane přesně (svoje_km / zachyceneKmCelkem) * litryCyklu
+                if (zachyceneKmCelkem > 0) {
+                    Object.keys(podilyRidicuVCyklu).forEach(jmeno => {
+                        if (vybranyRidicFiltr !== 'VSICHNI' && jmeno !== vybranyRidicFiltr) return;
+
+                        const kmRidice = podilyRidicuVCyklu[jmeno];
+                        const podil = kmRidice / zachyceneKmCelkem;
+                        const prideleneLitry = litryCyklu * podil;
+                        // Efektivní ujeté km odpovídající podílu na celém cyklu
+                        const efektivniKm = delkaCyklu * podil;
+                        const ocekavaneLitryDleAuta = (efektivniKm / 100) * prumerTohotoAuta;
+
+                        if (!statistikaRidice[jmeno]) {
+                            statistikaRidice[jmeno] = {
+                                jmeno,
+                                km: 0,
+                                litry: 0,
+                                ocekavaneLitry: 0,
+                                pocetCyklu: 0
+                            };
+                        }
+                        statistikaRidice[jmeno].km += efektivniKm;
+                        statistikaRidice[jmeno].litry += prideleneLitry;
+                        statistikaRidice[jmeno].ocekavaneLitry += ocekavaneLitryDleAuta;
+                        statistikaRidice[jmeno].pocetCyklu += 1;
+                    });
+                }
+            }
+        });
+
+        // Sestavení výsledného žebříčku (seřazeno od největší kladné odchylky = kdo jezdí nejdráž)
+        return Object.values(statistikaRidice)
+            .filter(r => r.km >= 20)
+            .map(r => {
+                const vazenaSpotreba = (r.litry / r.km) * 100;
+                const normalJehoAut = (r.ocekavaneLitry / r.km) * 100;
+                const deltaSpotreba = vazenaSpotreba - normalJehoAut; // + = jezdí dráž, - = šetří palivo
+                const rozdilLitruCelkem = r.litry - r.ocekavaneLitry;
+                const dopadKc = Math.round(rozdilLitruCelkem * prumernaCenaLitru);
+
+                return {
+                    jmeno: r.jmeno,
+                    km: Math.round(r.km),
+                    litry: r.litry,
+                    vazenaSpotreba: Math.round(vazenaSpotreba * 100) / 100,
+                    normalAut: Math.round(normalJehoAut * 100) / 100,
+                    delta: Math.round(deltaSpotreba * 100) / 100,
+                    dopadKc: dopadKc,
+                    pocetCyklu: r.pocetCyklu
+                };
+            })
+            .sort((a, b) => b.delta - a.delta);
+    }
+
+    function spustitPosluchacUzaverek(callbackPoNacteni, vynutitVse = false) {
+        if (!db) return;
+        if (uzaverkyUnsubscribe && (!vynutitVse || nactenaKompletniHistorie)) {
+            if (typeof callbackPoNacteni === 'function') callbackPoNacteni();
+            return;
+        }
+
+        if (uzaverkyUnsubscribe) {
+            uzaverkyUnsubscribe();
+            uzaverkyUnsubscribe = null;
+        }
+
+        if (vynutitVse) nactenaKompletniHistorie = true;
+        let prvniNacteni = true;
+
+        let dotaz = db.collection("uzaverky").orderBy("id", "desc");
+        if (!nactenaKompletniHistorie) {
+            dotaz = dotaz.limit(VYCHOZI_LIMIT_ARCHIVU);
+        }
+
+        const infoEl = document.getElementById('archiveLoadInfo');
+        const btnFull = document.getElementById('btnLoadFullHistory');
+        if (infoEl) infoEl.innerText = nactenaKompletniHistorie ? "⏳ Načítám kompletní historii..." : `⏳ Načítám posledních ${VYCHOZI_LIMIT_ARCHIVU} uzávěrek...`;
+
+        uzaverkyUnsubscribe = dotaz.onSnapshot((querySnapshot) => {
+            databaze = [];
+            querySnapshot.forEach((doc) => {
+                let data = doc.data();
+                data.docId = doc.id; 
+                databaze.push(data);
+            });
+
+            prepoctiSpotrebuCache();
+            databazeZmenenaProTabulku = true;
+            nactiFiltryVArchivu();
+
+            if (infoEl) {
+                if (nactenaKompletniHistorie || databaze.length < VYCHOZI_LIMIT_ARCHIVU) {
+                    infoEl.innerText = `✅ Zobrazena kompletní historie (${databaze.length} uzávěrek)`;
+                    if (btnFull) btnFull.style.display = 'none';
+                } else {
+                    infoEl.innerText = `⚡ Rychlý režim: načteno posledních ${databaze.length} uzávěrek`;
+                    if (btnFull) btnFull.style.display = 'inline-flex';
+                }
+            }
+
+            if (document.getElementById('sec-database').classList.contains('active')) {
+                vykreslitDatabazi(true);
+            }
+            if (document.getElementById('sec-statistics').classList.contains('active')) {
+                naplnFiltryStatistik();
+                vykreslitStatistiky();
+            }
+            if (document.getElementById('zavadyOverlay') && document.getElementById('zavadyOverlay').style.display === 'block') {
+                otevritHistoriiZavad();
+            }
+            if (prvniNacteni) {
+                prvniNacteni = false;
+                if (typeof callbackPoNacteni === 'function') callbackPoNacteni();
+            }
+        }, (err) => {
+            console.warn("Fallback dotazu bez orderBy id:", err);
+            uzaverkyUnsubscribe = db.collection("uzaverky").onSnapshot((qs) => {
+                databaze = [];
+                qs.forEach((doc) => {
+                    let data = doc.data();
+                    data.docId = doc.id;
+                    databaze.push(data);
+                });
+                nactenaKompletniHistorie = true;
+                prepoctiSpotrebuCache();
+                databazeZmenenaProTabulku = true;
+                nactiFiltryVArchivu();
+                if (infoEl) infoEl.innerText = `✅ Načteno ${databaze.length} uzávěrek`;
+                if (btnFull) btnFull.style.display = 'none';
+                if (document.getElementById('sec-database').classList.contains('active')) vykreslitDatabazi(true);
+                if (prvniNacteni) {
+                    prvniNacteni = false;
+                    if (typeof callbackPoNacteni === 'function') callbackPoNacteni();
+                }
+            }, (err2) => zpracujChybuFirestore("uzaverky", err2));
+        });
+    }
+
+    function nacistKompletniHistorii(callback) {
+        spustitPosluchacUzaverek(callback, true);
+    }
+
+    function priZmeneFiltruArchivu() {
+        const dateFromF = document.getElementById('dateFromFilter').value;
+        if (dateFromF && !nactenaKompletniHistorie && databaze.length >= VYCHOZI_LIMIT_ARCHIVU) {
+            nacistKompletniHistorii(() => vykreslitDatabazi(true));
+            return;
+        }
+        vykreslitDatabazi(true);
+    }
+
+    function priZmeneDataStatistik() {
+        const dateFromF = document.getElementById('statDateFrom').value;
+        if (dateFromF && !nactenaKompletniHistorie && databaze.length >= VYCHOZI_LIMIT_ARCHIVU) {
+            nacistKompletniHistorii(() => vykreslitStatistiky());
+            return;
+        }
+        vykreslitStatistiky();
+    }
 
     function toggleZavady() {
         let sekce = document.getElementById("sekceZavady");
@@ -1130,70 +1656,92 @@
         }
     }
 
-    window.onload = () => {
-        // Přejdeme rovnou na login obrazovku
-        prepnout('sec-login');
+    async function rychleNacteniZakladu() {
+        if (!db) return;
 
-        db.collection("nastaveni").doc("servis").onSnapshot((doc) => {
-            if (doc.exists && doc.data().heslo) {
-                SERVIS_HESLO = doc.data().heslo;
-            } else {
-                db.collection("nastaveni").doc("servis").set({ heslo: SERVIS_HESLO });
+        try {
+            const cached = localStorage.getItem('gt_fast_boot_v1');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed.ridici && Object.keys(parsed.ridici).length > 0) {
+                    ridici = parsed.ridici;
+                    ridiciNacteni = true;
+                }
+                if (Array.isArray(parsed.auta) && parsed.auta.length > 0) {
+                    auta = parsed.auta;
+                    autaNactena = true;
+                }
+                if (parsed.servisHeslo) SERVIS_HESLO = parsed.servisHeslo;
+                if (parsed.sazba) SAZBA = parseFloat(parsed.sazba);
+                aktualizujIndikatorPripojeni(true);
             }
-        });
-        
-        db.collection("nastaveni").doc("ridici").onSnapshot((doc) => {
-            if (doc.exists) {
-                ridici = doc.data();
-            } else {
-                console.error("Dokument s řidiči nebyl nalezen!");
+        } catch (e) {}
+
+        try {
+            const [docRidici, docAuta, docServis, docKonfig] = await Promise.all([
+                db.collection("nastaveni").doc("ridici").get(),
+                db.collection("nastaveni").doc("auta").get(),
+                db.collection("nastaveni").doc("servis").get(),
+                db.collection("nastaveni").doc("konfigurace").get()
+            ]);
+
+            if (docRidici.exists) ridici = docRidici.data() || {};
+            ridiciNacteni = true;
+
+            if (docAuta.exists && Array.isArray(docAuta.data().seznam)) {
+                auta = docAuta.data().seznam;
             }
+            autaNactena = true;
+
+            if (docServis.exists && docServis.data().heslo) {
+                SERVIS_HESLO = docServis.data().heslo;
+            }
+            if (docKonfig.exists) {
+                const k = docKonfig.data();
+                if (k.sazba) SAZBA = parseFloat(k.sazba);
+                if (k.servisHeslo) SERVIS_HESLO = k.servisHeslo;
+            }
+
+            aktualizujIndikatorPripojeni(false);
             nactiAdokresliRidice();
-        });
-
-        db.collection("nastaveni").doc("auta").onSnapshot((doc) => {
-            if (doc.exists) {
-                auta = doc.data().seznam;
-            } else {
-                console.error("Dokument s auty ve Firebase nebyl nalezen!");
-                auta = []; 
+            if (document.getElementById('sec-fleet').classList.contains('active')) {
+                vykreslitAuta();
             }
-        }, (error) => {
-            console.error("Chyba při čtení z Firebase (možná špatná doména/práva):", error);
-        });
 
-        db.collection("nastaveni").doc("konfigurace").onSnapshot((doc) => {
-            if (doc.exists) {
-                const data = doc.data();
-                if (data.sazba) SAZBA = parseFloat(data.sazba);
-                if (data.servisHeslo) servisHeslo = data.servisHeslo;
-            }
-        });
+            try {
+                localStorage.setItem('gt_fast_boot_v1', JSON.stringify({
+                    ridici: ridici,
+                    auta: auta,
+                    servisHeslo: SERVIS_HESLO,
+                    sazba: SAZBA
+                }));
+            } catch (e) {}
+        } catch (err) {
+            zpracujChybuFirestore("start", err);
+        }
+    }
 
-        db.collection("uzaverky").onSnapshot((querySnapshot) => {
-            databaze = [];
-            querySnapshot.forEach((doc) => {
-                let data = doc.data();
-                data.docId = doc.id; 
-                databaze.push(data);
-            });
-            vykreslitDatabazi();
-            nactiFiltryVArchivu();
-            if (document.getElementById('zavadyOverlay') && document.getElementById('zavadyOverlay').style.display === 'block') {
-                otevritHistoriiZavad();
-            }
-        });
-    };
+    window.addEventListener('DOMContentLoaded', () => {
+        prepnout('sec-login');
+        rychleNacteniZakladu();
+    });
 
     function prepnout(id) {
         document.querySelectorAll('.box').forEach(b => b.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
+        const target = document.getElementById(id);
+        if (target) target.classList.add('active');
+
         if(id === 'sec-edit-cars') vykreslitEditaciAut();
         if(id === 'sec-edit-drivers') {
             nactiAdokresliRidice();
             document.getElementById('adminServicePass').value = SERVIS_HESLO;
         }
-        if(id === 'sec-database') { nactiFiltryVArchivu(); vykreslitDatabazi(); }
+        if(id === 'sec-database') {
+            spustitPosluchacUzaverek();
+            if (databazeZmenenaProTabulku) {
+                vykreslitDatabazi(false);
+            }
+        }
         if(id === 'sec-fleet-cards') vykreslitRozcestnikKaret(); 
         if(id === 'sec-login-logs') nactiAvykresliLogy();
         
@@ -1206,33 +1754,39 @@
 
     function vykreslitAuta() {
         const grid = document.getElementById('fleetGrid');
-        grid.innerHTML = "";
+        if (!grid) return;
+        let html = "";
         const serazenaAuta = [...auta].sort((a, b) => a.id - b.id);
         serazenaAuta.forEach(a => {
-            grid.innerHTML += `
+            html += `
                 <div class="car-card" onclick="vybratAuto(${a.id})">
                     <strong style="font-size: 15px;">${a.nazev}</strong>
                     <div class="spz-tag">${a.spz}</div>
                     <div style="color:var(--primary-color); font-weight:bold; font-size:14px; text-align:right;">${a.km} km</div>
                 </div>`;
         });
+        grid.innerHTML = html;
     }
 
     function vykreslitRozcestnikKaret() {
         const grid = document.getElementById('fleetCardsGrid');
-        grid.innerHTML = "";
+        if (!grid) return;
+        let html = "";
         const serazenaAuta = [...auta].sort((a, b) => a.id - b.id);
         serazenaAuta.forEach(a => {
-            grid.innerHTML += `
+            html += `
                 <div class="car-card" onclick="otevritKartuVozidla(${a.id})" style="min-height:90px; border-color: #fd7e14;">
                     <strong style="font-size: 15px;">${a.nazev}</strong>
                     <div class="spz-tag" style="font-size:14px; min-width:90px;">${a.spz}</div>
                 </div>`;
         });
+        grid.innerHTML = html;
     }
 
-    function vybratAuto(id) {
+    async function vybratAuto(id) {
         vybraneAuto = auta.find(a => a.id === id);
+        if (!vybraneAuto) return;
+
         prepnout('sec-km');
         document.getElementById('startKm').value = vybraneAuto.km;
         document.getElementById('endKm').value = "";
@@ -1255,25 +1809,61 @@
             document.getElementById('btnZavady').style.backgroundColor = "#ff9800";
             document.getElementById('btnZavady').innerText = "🔧 Nahlásit závadu na vozidle";
         }
+
+        if (db) {
+            db.collection("nastaveni").doc("auta").get().then(docAuta => {
+                if (docAuta.exists && Array.isArray(docAuta.data().seznam)) {
+                    auta = docAuta.data().seznam;
+                    const aktualni = auta.find(a => a.id === id);
+                    if (aktualni && vybraneAuto && vybraneAuto.id === id) {
+                        vybraneAuto = aktualni;
+                        document.getElementById('startKm').value = aktualni.km;
+                    }
+                }
+            }).catch(() => {});
+        }
     }
 
-    function prihlasit() {
+    async function prihlasit() {
         const u = document.getElementById('logUser').value.trim();
         const p = document.getElementById('logPass').value.trim();
+        const btn = document.getElementById('btnPrihlasit');
         
         if (!u || !p) {
             alert("Vyplňte jméno i heslo!");
             return;
         }
 
+        if (u.toLowerCase() === "admin" && overitHesloAdmina(p)) {
+            prihlasenyUzivatel = "admin";
+            document.getElementById('logUser').value = "";
+            document.getElementById('logPass').value = "";
+            if (document.getElementById('welcomeUserEnter')) {
+                document.getElementById('welcomeUserEnter').innerText = "👤 Přihlášen: " + prihlasenyUzivatel;
+            }
+            prepnout('sec-enter');
+            spustitPosluchacUzaverek(() => zkontrolovatBliziciSeSTK());
+            return;
+        }
+
+        if ((!ridiciNacteni || Object.keys(ridici).length === 0) && db) {
+            try {
+                btn.disabled = true;
+                btn.innerText = "NAČÍTÁM DATABÁZI...";
+                await rychleNacteniZakladu();
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "PŘIHLÁSIT SE";
+            }
+        }
+
         let found = false;
         let loggedInUser = "";
         
-        // Hledání v objektu řidičů (porovnání nezávislé na velkých/malých písmenech)
         for (let key in ridici) {
-            if (key.toLowerCase() === u.toLowerCase() && ridici[key] === p) {
+            if (key.toLowerCase() === u.toLowerCase() && String(ridici[key]) === p) {
                 found = true;
-                loggedInUser = key; // Získáme přesné jméno tak, jak je uloženo v databázi (např. Radek Vostárek)
+                loggedInUser = key;
                 break;
             }
         }
@@ -1286,15 +1876,6 @@
                 document.getElementById('welcomeUserEnter').innerText = "👤 Přihlášen: " + prihlasenyUzivatel;
             }
             prepnout('sec-enter');
-        } else if (u.toLowerCase() === "admin" && overitHesloAdmina(p)) {
-            prihlasenyUzivatel = "admin";
-            document.getElementById('logUser').value = "";
-            document.getElementById('logPass').value = "";
-            if (document.getElementById('welcomeUserEnter')) {
-                document.getElementById('welcomeUserEnter').innerText = "👤 Přihlášen: " + prihlasenyUzivatel;
-            }
-            prepnout('sec-enter');
-            zkontrolovatBliziciSeSTK();
         } else {
             alert("Neplatné jméno nebo heslo!");
         }
@@ -1303,51 +1884,59 @@
     function potvrditStartApolohu() {
         const btn = document.getElementById('btnVstoupit');
         btn.disabled = true;
+        btn.innerText = "⏳ Vstupuji...";
 
-        const pokracovat = (lat, lng) => {
+        document.getElementById('welcomeUser').innerText = "👤 " + prihlasenyUzivatel;
+        prepnout('sec-fleet');
+        vykreslitAuta();
+        btn.disabled = false;
+        btn.innerText = "📍 VSTOUPIT DO SYSTÉMU";
+
+        const zapsatLog = (lat, lng) => {
+            if (lat && lng) posledniZnamaPoloha = { lat, lng, cas: Date.now() };
             db.collection("logy_prihlaseni").add({
                 ridic: prihlasenyUzivatel,
                 datum: new Date().toLocaleString("cs-CZ"),
                 timestamp: Date.now(),
                 gpsLat: lat,
                 gpsLng: lng
-            }).then(() => {
-                btn.disabled = false;
-                document.getElementById('welcomeUser').innerText = "👤 " + prihlasenyUzivatel;
-                prepnout('sec-fleet');
-                vykreslitAuta();
-            }).catch(err => {
-                console.error("Chyba logování přihlášení: ", err);
-                btn.disabled = false;
-                document.getElementById('welcomeUser').innerText = "👤 " + prihlasenyUzivatel;
-                prepnout('sec-fleet');
-                vykreslitAuta();
-            });
+            }).catch(err => console.error("Chyba logování přihlášení: ", err));
         };
 
         if (prihlasenyUzivatel === "admin") {
-            zkontrolovatBliziciSeSTK();
-            pokracovat(null, null); 
+            zapsatLog(null, null);
+        } else if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => zapsatLog(pos.coords.latitude, pos.coords.longitude),
+                () => zapsatLog(null, null),
+                { enableHighAccuracy: false, timeout: 5000, maximumAge: 120000 }
+            );
         } else {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => { pokracovat(pos.coords.latitude, pos.coords.longitude); },
-                    (err) => { console.warn("Poloha zamítnuta nebo nedostupná.", err); pokracovat(null, null); },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-                );
-            } else {
-                pokracovat(null, null); 
-            }
+            zapsatLog(null, null);
         }
+    }
+
+    function dokoncitAodhlasit() {
+        prihlasenyUzivatel = "";
+        vybraneAuto = null;
+        docasneVypocty = {};
+        prepnout('sec-login');
     }
 
     function odhlasit() { 
         prihlasenyUzivatel = "";
-        location.reload(); 
+        jeServisak = false;
+        vybraneAuto = null;
+        const btnOdhlasitServis = document.getElementById('btnOdhlasitServis');
+        if (btnOdhlasitServis) btnOdhlasitServis.remove();
+        const btnBackCards = document.querySelector('#sec-fleet-cards .btn-back-cards');
+        if (btnBackCards) btnBackCards.style.display = 'inline-flex';
+        prepnout('sec-login');
     }
     
     function vstoupitAdmin() { 
         const heslo = prompt("Zadejte heslo administrátora:");
+        if (heslo === null) return;
         if (overitHesloAdmina(heslo)) {
             prepnout('sec-reg'); 
         } else {
@@ -1356,8 +1945,12 @@
     }
 
     function vstoupitServis() {
-        if (prompt("Zadejte heslo pro vstup do servisu:") === SERVIS_HESLO) {
+        const zadane = prompt("Zadejte heslo pro vstup do servisu:");
+        if (zadane === null) return;
+
+        if (zadane === SERVIS_HESLO) {
             jeServisak = true;
+            spustitPosluchacUzaverek();
             
             const ulozLogServisu = (lat, lng) => {
                 db.collection("logy_prihlaseni").add({
@@ -1372,8 +1965,8 @@
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (pos) => ulozLogServisu(pos.coords.latitude, pos.coords.longitude),
-                    (err) => ulozLogServisu(null, null),
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                    () => ulozLogServisu(null, null),
+                    { enableHighAccuracy: false, timeout: 5000, maximumAge: 120000 }
                 );
             } else {
                 ulozLogServisu(null, null);
@@ -1385,7 +1978,13 @@
             if (btnBackCards) btnBackCards.style.display = 'none';
             
             if (!document.getElementById('btnOdhlasitServis')) {
-                document.getElementById('sec-fleet-cards').innerHTML += `<button id="btnOdhlasitServis" class="secondary-btn danger-btn" onclick="odhlasit()" style="margin-top: 15px;">ODHLÁSIT SERVIS</button>`;
+                const btnOdhlasit = document.createElement('button');
+                btnOdhlasit.id = 'btnOdhlasitServis';
+                btnOdhlasit.className = 'secondary-btn danger-btn';
+                btnOdhlasit.style.marginTop = '15px';
+                btnOdhlasit.innerText = 'ODHLÁSIT SERVIS';
+                btnOdhlasit.onclick = odhlasit;
+                document.getElementById('sec-fleet-cards').appendChild(btnOdhlasit);
             }
         } else {
             alert("Nesprávné heslo servisu!");
@@ -1394,9 +1993,10 @@
 
     function vstoupitDoDatabaze() {
         const heslo = prompt("Zadejte heslo administrátora:");
+        if (heslo === null) return;
         if (overitHesloAdmina(heslo)) {
             prepnout('sec-database');
-            zkontrolovatBliziciSeSTK(); 
+            spustitPosluchacUzaverek(() => zkontrolovatBliziciSeSTK());
         } else {
             alert("Nesprávné administrátorské heslo!");
         }
@@ -1408,16 +2008,20 @@
         if(u && p) { 
             ridici[u] = p; 
             db.collection("nastaveni").doc("ridici").set(ridici).then(() => {
+                try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
                 alert(`Řidič "${u}" byl úspěšně vytvořen.`);
+                document.getElementById('regUser').value = "";
+                document.getElementById('regPass').value = "";
+                aktualizujIndikatorPripojeni(false);
                 prepnout('sec-login'); 
-            });
+            }).catch(err => alert("Chyba při ukládání do Firebase: " + err));
         } else alert("Musíte vyplnit jméno i heslo!");
     }
 
     function prejitNaTankovani() {
         const end = parseInt(document.getElementById('endKm').value);
-        if(!end || end < vybraneAuto.km) { 
-            alert(`Chyba v kilometrech! Koncový stav musí být vyšší než počáteční (${vybraneAuto.km} km).`); 
+        if(isNaN(end) || end < vybraneAuto.km) { 
+            alert(`Chyba v kilometrech! Koncový stav musí být stejný nebo vyšší než počáteční (${vybraneAuto.km} km).`); 
             return; 
         }
         prepnout('sec-fuel');
@@ -1534,6 +2138,14 @@
 
         document.getElementById('billFinalCash').innerText = kOdevzdani + " Kč";
         prepnout('sec-final');
+
+        if (navigator.geolocation && prihlasenyUzivatel !== 'admin') {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => { posledniZnamaPoloha = { lat: pos.coords.latitude, lng: pos.coords.longitude, cas: Date.now() }; },
+                () => {},
+                { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+            );
+        }
     }
 
     function validovatAotevritPodpis() {
@@ -1546,83 +2158,114 @@
         docasneVypocty.obalka = env;
         docasneVypocty.zavada = document.getElementById('textZavady') ? document.getElementById('textZavady').value.trim() : "";
         document.getElementById('signPass').value = "";
+        document.getElementById('saveProgressNote').innerText = "";
+        const btnSave = document.getElementById('btnFinalSave');
+        if (btnSave) { btnSave.disabled = false; btnSave.innerText = "POTVRDIT A ULOŽIT"; }
         document.getElementById('signOverlay').style.display = 'block';
+        setTimeout(() => document.getElementById('signPass').focus(), 100);
     }
 
-    function finalniPodpisOdeslani(btnElement) {
+    async function finalniPodpisOdeslani(btnElement) {
         const pass = document.getElementById('signPass').value;
+        const note = document.getElementById('saveProgressNote');
+        const cancelBtn = document.getElementById('btnCancelSave');
         
-        if ((ridici[prihlasenyUzivatel] === pass) || (prihlasenyUzivatel === "admin" && overitHesloAdmina(pass))) {
-            
-            const ulozDoDatabaze = () => {
-                document.getElementById('signOverlay').style.display = 'none';
-                db.collection("uzaverky").add(docasneVypocty).then(() => {
-                    const index = auta.findIndex(a => a.id === vybraneAuto.id);
-                    if (index !== -1) {
-                        auta[index].km = docasneVypocty.kmCil;
-                        db.collection("nastaveni").doc("auta").set({ seznam: auta }).then(() => {
-                            alert("Uzávěrka byla úspěšně uložena a stav tachometru vozidla aktualizován.");
-                            location.reload();
-                        });
-                    } else {
-                        alert("Uzávěrka uložena, ale nepodařilo se najít vozidlo k aktualizaci km.");
-                        location.reload();
-                    }
-                }).catch(err => {
-                    alert("Chyba při ukládání: " + err);
-                    if(btnElement) { btnElement.innerText = "POTVRDIT A ULOŽIT"; btnElement.disabled = false; }
-                });
-            };
+        if (!((String(ridici[prihlasenyUzivatel]) === pass) || (prihlasenyUzivatel === "admin" && overitHesloAdmina(pass)))) {
+            alert("Nesprávné heslo! Identita nebyla potvrzena.");
+            return;
+        }
 
-            if (navigator.geolocation && prihlasenyUzivatel !== 'admin') {
-                if(btnElement) {
-                    btnElement.innerText = "ZÍSKÁVÁM POLOHU...";
-                    btnElement.disabled = true;
-                }
-                
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        docasneVypocty.gpsLat = pos.coords.latitude;
-                        docasneVypocty.gpsLng = pos.coords.longitude;
-                        ulozDoDatabaze();
-                    },
-                    (err) => {
-                        if (err.code === 1) { 
-                            alert("CHYBA: Pro odeslání uzávěrky MUSÍTE v prohlížeči povolit sdílení polohy!");
-                            if(btnElement) { btnElement.innerText = "POTVRDIT A ULOŽIT"; btnElement.disabled = false; }
-                        } else {
-                            alert("Nepodařilo se získat přesnou polohu (slabý signál). Uzávěrka bude odeslána bez lokace.");
-                            docasneVypocty.gpsLat = null;
-                            docasneVypocty.gpsLng = null;
-                            ulozDoDatabaze();
-                        }
-                    },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-                );
+        if (btnElement) { btnElement.disabled = true; btnElement.innerText = "⏳ UKLÁDÁM..."; }
+        if (cancelBtn) cancelBtn.disabled = true;
+
+        if (prihlasenyUzivatel !== 'admin' && navigator.geolocation) {
+            if (posledniZnamaPoloha && (Date.now() - posledniZnamaPoloha.cas < 180000)) {
+                docasneVypocty.gpsLat = posledniZnamaPoloha.lat;
+                docasneVypocty.gpsLng = posledniZnamaPoloha.lng;
             } else {
-                ulozDoDatabaze(); 
+                if (note) note.innerText = "📍 Ověřuji GPS polohu (max. 4 s)...";
+                const gpsVysledek = await new Promise((resolve) => {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => resolve({ ok: true, lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                        (err) => resolve({ ok: false, code: err.code }),
+                        { enableHighAccuracy: false, timeout: 4000, maximumAge: 120000 }
+                    );
+                });
+
+                if (!gpsVysledek.ok && gpsVysledek.code === 1) {
+                    alert("CHYBA: Pro odeslání uzávěrky MUSÍTE v prohlížeči povolit sdílení polohy!");
+                    if (btnElement) { btnElement.disabled = false; btnElement.innerText = "POTVRDIT A ULOŽIT"; }
+                    if (cancelBtn) cancelBtn.disabled = false;
+                    if (note) note.innerText = "";
+                    return;
+                }
+                docasneVypocty.gpsLat = gpsVysledek.ok ? gpsVysledek.lat : null;
+                docasneVypocty.gpsLng = gpsVysledek.ok ? gpsVysledek.lng : null;
+            }
+        }
+
+        if (note) note.innerText = "💾 Zapisuji uzávěrku do databáze...";
+        try {
+            const index = auta.findIndex(a => a.id === vybraneAuto.id);
+            if (index !== -1) {
+                auta[index].km = docasneVypocty.kmCil;
             }
 
-        } else {
-            alert("Nesprávné heslo! Identita nebyla potvrzena.");
+            await Promise.all([
+                db.collection("uzaverky").add(docasneVypocty),
+                index !== -1 ? db.collection("nastaveni").doc("auta").set({ seznam: auta }) : Promise.resolve()
+            ]);
+
+            try {
+                localStorage.setItem('gt_fast_boot_v1', JSON.stringify({
+                    ridici: ridici,
+                    auta: auta,
+                    servisHeslo: SERVIS_HESLO,
+                    sazba: SAZBA
+                }));
+            } catch (e) {}
+
+            document.getElementById('signOverlay').style.display = 'none';
+            if (cancelBtn) cancelBtn.disabled = false;
+            if (btnElement) { btnElement.disabled = false; btnElement.innerText = "POTVRDIT A ULOŽIT"; }
+
+            document.getElementById('successSummaryBox').innerHTML = `
+                <div><span>👤 Řidič:</span><strong>${docasneVypocty.ridic}</strong></div>
+                <div><span>🚗 Vozidlo:</span><strong>${docasneVypocty.autoNazev} (${docasneVypocty.autoSpz})</strong></div>
+                <div><span>⏱️ Čas uložení:</span><strong>${docasneVypocty.datum}</strong></div>
+                <div><span>🛣️ Nový stav km:</span><strong>${docasneVypocty.kmCil} km (+${docasneVypocty.ujetoCelkem} km)</strong></div>
+                <div><span>✉️ Číslo obálky:</span><strong>${docasneVypocty.obalka}</strong></div>
+                <div><span>K ODEVZDÁNÍ:</span><span>${docasneVypocty.kOdevzdani} Kč</span></div>
+            `;
+            prepnout('sec-success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+            alert("Chyba při ukládání do databáze: " + err);
+            if (btnElement) { btnElement.disabled = false; btnElement.innerText = "POTVRDIT A ULOŽIT"; }
+            if (cancelBtn) cancelBtn.disabled = false;
+            if (note) note.innerText = "";
         }
     }
 
     function nactiFiltryVArchivu() {
         const carSel = document.getElementById('carFilter');
         const drvSel = document.getElementById('driverFilter');
+        if (!carSel || !drvSel) return;
         
         const vybraneCar = carSel.value;
         const vybraneDrv = drvSel.value;
 
-        carSel.innerHTML = '<option value="">-- Všechna vozidla --</option>';
-        drvSel.innerHTML = '<option value="">-- Všichni řidiči --</option>';
+        let carOpts = '<option value="">-- Všechna vozidla --</option>';
+        let drvOpts = '<option value="">-- Všichni řidiči --</option>';
 
-        let uniqueCars = [...new Set(databaze.map(d => d.autoNazev).filter(Boolean))];
-        let uniqueDrivers = [...new Set(databaze.map(d => d.ridic).filter(Boolean))];
+        let uniqueCars = [...new Set([...auta.map(a => a.nazev), ...databaze.map(d => d.autoNazev)].filter(Boolean))];
+        let uniqueDrivers = [...new Set([...Object.keys(ridici).filter(r => r !== 'admin'), ...databaze.map(d => d.ridic)].filter(Boolean))];
 
-        uniqueCars.forEach(c => carSel.innerHTML += `<option value="${c}">${c}</option>`);
-        uniqueDrivers.forEach(d => drvSel.innerHTML += `<option value="${d}">${d}</option>`);
+        uniqueCars.forEach(c => carOpts += `<option value="${c}">${c}</option>`);
+        uniqueDrivers.forEach(d => drvOpts += `<option value="${d}">${d}</option>`);
+
+        carSel.innerHTML = carOpts;
+        drvSel.innerHTML = drvOpts;
 
         carSel.value = vybraneCar;
         drvSel.value = vybraneDrv;
@@ -1636,7 +2279,7 @@
         }).then(() => {
             const item = databaze.find(d => d.docId === docId);
             if (item) item.zkontrolovano = true;
-            vykreslitDatabazi();
+            vykreslitDatabazi(true);
         }).catch(err => alert("Chyba při změně stavu: " + err));
     }
 
@@ -1654,35 +2297,37 @@
         }
     }
 
-    function vykreslitDatabazi() {
-        const carF = document.getElementById('carFilter').value;
-        const drvF = document.getElementById('driverFilter').value;
-        const dateFromF = document.getElementById('dateFromFilter').value;
-        const dateToF = document.getElementById('dateToFilter').value;
-
+    function vykreslitDatabazi(vynutit = false) {
         const tbody = document.getElementById('dbBody');
-        tbody.innerHTML = "";
+        if (!tbody) return;
+
+        if (!vynutit && !databazeZmenenaProTabulku && tbody.children.length > 0) {
+            return;
+        }
+
+        if (databaze.length === 0 && uzaverkyUnsubscribe) {
+            tbody.innerHTML = `<tr><td colspan="17" style="text-align:center; padding:20px;">Načítám archiv uzávěrek...</td></tr>`;
+            return;
+        }
+
+        const carF = document.getElementById('carFilter') ? document.getElementById('carFilter').value : '';
+        const drvF = document.getElementById('driverFilter') ? document.getElementById('driverFilter').value : '';
+        const dateFromF = document.getElementById('dateFromFilter') ? document.getElementById('dateFromFilter').value : '';
+        const dateToF = document.getElementById('dateToFilter') ? document.getElementById('dateToFilter').value : '';
+
+        const fromDateObj = dateFromF ? new Date(dateFromF + 'T00:00:00') : null;
+        const toDateObj = dateToF ? new Date(dateToF + 'T23:59:59') : null;
 
         const filtrovanaData = databaze.filter(d => {
             if (carF && d.autoNazev !== carF) return false;
             if (drvF && d.ridic !== drvF) return false;
             
-            if (dateFromF || dateToF) {
+            if (fromDateObj || toDateObj) {
                 const match = (d.datum || "").match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
                 if (!match) return false;
-                
                 const dDate = new Date(match[3], match[2] - 1, match[1]);
-                
-                if (dateFromF) {
-                    const fromDate = new Date(dateFromF);
-                    fromDate.setHours(0, 0, 0, 0); 
-                    if (dDate < fromDate) return false;
-                }
-                if (dateToF) {
-                    const toDate = new Date(dateToF);
-                    toDate.setHours(23, 59, 59, 999); 
-                    if (dDate > toDate) return false;
-                }
+                if (fromDateObj && dDate < fromDateObj) return false;
+                if (toDateObj && dDate > toDateObj) return false;
             }
             return true;
         }).sort((a, b) => {
@@ -1692,7 +2337,10 @@
             return (b.datum || "").localeCompare(a.datum || "");
         });
 
-        filtrovanaData.forEach(d => {
+        const radkyHtml = [];
+
+        for (let i = 0; i < filtrovanaData.length; i++) {
+            const d = filtrovanaData[i];
             const plnyDatum = d.datum || "Neznámé datum";
             let datumElement = plnyDatum;
             if(plnyDatum.includes(",")) {
@@ -1710,16 +2358,11 @@
             const odpocetKm = d.odpocetKm !== undefined ? parseInt(d.odpocetKm) : 0;
             
             let ujetoCelkem = d.ujetoCelkem !== undefined ? parseInt(d.ujetoCelkem) : 0;
-            if (ujetoCelkem === 0 && kmCil > kmStart) {
-                ujetoCelkem = kmCil - kmStart;
-            }
+            if (ujetoCelkem === 0 && kmCil > kmStart) ujetoCelkem = kmCil - kmStart;
 
             const cisteKm = Math.max(0, ujetoCelkem - odpocetKm);
-
             let trzbaBrutto = d.trzbaBrutto !== undefined ? parseInt(d.trzbaBrutto) : 0;
-            if (trzbaBrutto === 0 && cisteKm > 0) {
-                trzbaBrutto = cisteKm * SAZBA;
-            }
+            if (trzbaBrutto === 0 && cisteKm > 0) trzbaBrutto = cisteKm * SAZBA;
 
             const fuelLitry = d.fuelLitry !== undefined ? parseFloat(d.fuelLitry) : 0;
             const fuelCena = d.fuelCena !== undefined ? parseInt(d.fuelCena) : 0;
@@ -1729,57 +2372,27 @@
             const kOdevzdani = d.kOdevzdani !== undefined ? parseInt(d.kOdevzdani) : 0;
             const zkontrolovano = d.zkontrolovano || false;
 
-            let spotrebaText = "0.00 l";
-            try {
-                if (fuelLitry > 0 && fuelKm > 0) {
-                    const predchoziTankovani = databaze.filter(u => 
-                        u.autoNazev === d.autoNazev && 
-                        parseFloat(u.fuelLitry) > 0 && 
-                        parseInt(u.fuelKm) > 0 &&      
-                        u.docId !== d.docId &&         
-                        parseInt(u.fuelKm) < fuelKm    
-                    ).sort((a, b) => parseInt(b.fuelKm) - parseInt(a.fuelKm)); 
-
-                    const minule = predchoziTankovani[0];
-
-                    if (minule && fuelKm > minule.fuelKm) {
-                        let diffInterval = fuelKm - minule.fuelKm;
-                        spotrebaText = ((fuelLitry / diffInterval) * 100).toFixed(2) + " l";
-                    } else {
-                        let diffSmena = fuelKm - kmStart;
-                        if (diffSmena > 0) {
-                            spotrebaText = ((fuelLitry / diffSmena) * 100).toFixed(2) + " l *";
-                        }
-                    }
+            let spotrebaText = "—";
+            if (fuelLitry > 0) {
+                const vysledekSpotreby = spocitejSpotrebuZaznamu(d);
+                if (vysledekSpotreby) {
+                    spotrebaText = vysledekSpotreby.spotreba.toFixed(2) + (vysledekSpotreby.odhad ? " l *" : " l");
                 }
-            } catch(e) {
-                spotrebaText = "0.00 l";
             }
 
-            let statusBtn = '';
-            if (zkontrolovano) {
-                statusBtn = `<button class="btn-status status-checked" title="Zkontrolováno">✔️</button>`;
-            } else {
-                statusBtn = `<button class="btn-status status-unchecked" onclick="zmenitStavKontroly('${d.docId}', false)" title="Nezkontrolováno - Kliknutím schválíte">❌</button>`;
-            }
+            const statusBtn = zkontrolovano
+                ? `<button class="btn-status status-checked" title="Zkontrolováno">✔️</button>`
+                : `<button class="btn-status status-unchecked" onclick="zmenitStavKontroly('${d.docId}', false)" title="Nezkontrolováno - Kliknutím schválíte">❌</button>`;
 
-            let mapBtn = '';
-            if (d.gpsLat && d.gpsLng) {
-                mapBtn = `<button class="btn-status" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; font-size:16px;" title="Zobrazit místo odeslání na mapě" onclick="window.open('https://maps.google.com/?q=${d.gpsLat},${d.gpsLng}', '_blank')">📍</button>`;
-            } else {
-                mapBtn = `<button class="btn-status" style="background:#f1f5f9; color:#94a3b8; border:1px solid #e2e8f0; font-size:16px; cursor:not-allowed; opacity:0.6;" title="Poloha není k dispozici">📍</button>`;
-            }
+            const mapBtn = (d.gpsLat && d.gpsLng)
+                ? `<button class="btn-status" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; font-size:16px;" title="Zobrazit místo odeslání na mapě" onclick="window.open('https://maps.google.com/?q=${d.gpsLat},${d.gpsLng}', '_blank')">📍</button>`
+                : `<button class="btn-status" style="background:#f1f5f9; color:#94a3b8; border:1px solid #e2e8f0; font-size:16px; cursor:not-allowed; opacity:0.6;" title="Poloha není k dispozici">📍</button>`;
 
             const rowClass = zkontrolovano ? 'class="row-checked"' : '';
 
-            tbody.innerHTML += `
+            radkyHtml.push(`
                 <tr ${rowClass}>
-                    <td style="text-align: center;">
-                        <div style="display:flex; justify-content:center; gap:6px;">
-                            ${mapBtn}
-                            ${statusBtn}
-                        </div>
-                    </td>
+                    <td style="text-align: center;"><div style="display:flex; justify-content:center; gap:6px;">${mapBtn}${statusBtn}</div></td>
                     <td class="nowrap" style="line-height:1.2;">${datumElement}</td>
                     <td><strong>${ridic}</strong></td>
                     <td class="nowrap">${autoNazev} <br><small>${autoSpz}</small></td>
@@ -1793,9 +2406,7 @@
                     <td class="number-col">${fuelCena} Kč</td>
                     <td class="number-col">${fuelKm}</td>
                     <td><span class="consumption-badge">${spotrebaText}</span></td> 
-                    <td class="number-col">
-                        N: ${vydajeNazdrazaci} Kč<br>O: ${vydajeOstatni} Kč
-                    </td>
+                    <td class="number-col">N: ${vydajeNazdrazaci} Kč<br>O: ${vydajeOstatni} Kč</td>
                     <td style="font-weight:bold; background-color: rgba(46,125,50,0.08);" class="number-col">${kOdevzdani} Kč</td>
                     <td>
                         <div style="display:flex; gap:4px; justify-content:center;">
@@ -1804,8 +2415,13 @@
                         </div>
                     </td>
                 </tr>
-            `;
-        });
+            `);
+        }
+
+        tbody.innerHTML = radkyHtml.length > 0
+            ? radkyHtml.join('')
+            : `<tr><td colspan="17" style="text-align:center; padding:20px; color:var(--text-muted);">Žádné záznamy neodpovídají filtru.</td></tr>`;
+        databazeZmenenaProTabulku = false;
     }
 
     function otevritDetailUzavetky(docId) {
@@ -1823,16 +2439,11 @@
         const odpocetKm = item.odpocetKm !== undefined ? parseInt(item.odpocetKm) : 0;
         
         let ujetoCelkem = item.ujetoCelkem !== undefined ? parseInt(item.ujetoCelkem) : 0;
-        if(ujetoCelkem === 0 && kmCil > kmStart) {
-            ujetoCelkem = kmCil - kmStart;
-        }
+        if(ujetoCelkem === 0 && kmCil > kmStart) ujetoCelkem = kmCil - kmStart;
         
         const cisteKm = Math.max(0, ujetoCelkem - odpocetKm);
-        
         let trzbaBrutto = item.trzbaBrutto !== undefined ? parseInt(item.trzbaBrutto) : 0;
-        if (trzbaBrutto === 0 && cisteKm > 0) {
-            trzbaBrutto = cisteKm * SAZBA;
-        }
+        if (trzbaBrutto === 0 && cisteKm > 0) trzbaBrutto = cisteKm * SAZBA;
 
         const fuelLitry = item.fuelLitry !== undefined ? item.fuelLitry : 0;
         const fuelCena = item.fuelCena !== undefined ? item.fuelCena : 0;
@@ -1855,37 +2466,10 @@
             </div>
         `;
 
-        let spotrebaText = "N/A";
-        try {
-            if (fuelLitry > 0 && fuelKm > 0) {
-                const parseDatum = (txt) => {
-                    const m = (txt || "").match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
-                    return m ? new Date(m[3], m[2] - 1, m[1]).getTime() : 0;
-                };
-                const aktualniCas = parseDatum(item.datum);
-
-                const predchoziTankovani = databaze.filter(u => 
-                    u.autoNazev === item.autoNazev && 
-                    u.fuelLitry > 0 && 
-                    u.fuelKm > 0 && 
-                    u.docId !== item.docId &&
-                    parseDatum(u.datum) <= aktualniCas
-                ).sort((a, b) => parseDatum(b.datum) - parseDatum(a.datum));
-
-                const minule = predchoziTankovani[0];
-
-                if (minule && fuelKm > minule.fuelKm) {
-                    let diffInterval = fuelKm - minule.fuelKm;
-                    spotrebaText = ((fuelLitry / diffInterval) * 100).toFixed(2) + " l/100km";
-                } else {
-                    let diffSmena = fuelKm - kmStart;
-                    if (diffSmena > 0) {
-                        spotrebaText = ((fuelLitry / diffSmena) * 100).toFixed(2) + " l/100km *";
-                    }
-                }
-            }
-        } catch(e) {
-            spotrebaText = "N/A";
+        let spotrebaText = "Netankováno";
+        const vysledekSpotreby = spocitejSpotrebuZaznamu(item);
+        if (vysledekSpotreby) {
+            spotrebaText = vysledekSpotreby.spotreba.toFixed(2) + (vysledekSpotreby.odhad ? " l/100km (odhad ze směny)" : ` l/100km (celý cyklus ${vysledekSpotreby.kmInterval} km)`);
         }
 
         document.getElementById('detailContent').innerHTML = `
@@ -1899,7 +2483,7 @@
             <div class="detail-item"><span>Cena tankování:</span><strong class="minus">-${fuelCena} Kč</strong></div>
             <div class="detail-item"><span>Natankováno litrů:</span><strong>${fuelLitry} l</strong></div>
             <div class="detail-item"><span>Tachometr při tankování:</span><strong>${fuelKm} km</strong></div>
-            <div class="detail-item"><span>Vypočtená spotřeba:</span><strong>${spotrebaText}</strong></div>
+            <div class="detail-item"><span>Spotřeba tankovacího cyklu:</span><strong>${spotrebaText}</strong></div>
             <div style="margin: 10px 0; border-bottom:2px solid var(--border-light);"></div>
             <div class="detail-item"><span>Výdaje nádražáci:</span><strong class="minus">-${vydajeNazdrazaci} Kč</strong></div>
             <div class="detail-item"><span>Ostatní hotovostní výdaje:</span><strong class="minus">-${vydajeOstatni} Kč</strong></div>
@@ -1944,7 +2528,6 @@
                       );
 
                       let novyStavKm = 0;
-
                       if (zbyvajiciUzaverkyAuta.length > 0) {
                           zbyvajiciUzaverkyAuta.sort((a, b) => (b.kmCil || 0) - (a.kmCil || 0));
                           novyStavKm = zbyvajiciUzaverkyAuta[0].kmCil || 0;
@@ -1953,8 +2536,8 @@
                       const indexAuta = auta.findIndex(a => a.id === mazanyZaznam.autoId);
                       if (indexAuta !== -1) {
                           auta[indexAuta].km = novyStavKm;
-                          
                           db.collection("nastaveni").doc("auta").set({ seznam: auta })
+                            .then(() => { try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {} })
                             .catch(err => console.error("Chyba při aktualizaci km u auta: ", err));
                       }
                   }
@@ -1967,10 +2550,11 @@
 
     function vykreslitEditaciAut() {
         const tbody = document.getElementById('editCarsBody');
-        tbody.innerHTML = "";
+        if (!tbody) return;
+        let html = "";
         const serazenaAuta = [...auta].sort((a, b) => a.id - b.id);
         serazenaAuta.forEach(a => {
-            tbody.innerHTML += `
+            html += `
                 <tr>
                     <td><input type="text" class="edit-car-input" id="editCarName_${a.id}" value="${a.nazev}"></td>
                     <td><input type="text" class="edit-car-input" id="editCarSpz_${a.id}" value="${a.spz}" style="font-weight:bold; text-transform:uppercase;"></td>
@@ -1978,6 +2562,7 @@
                 </tr>
             `;
         });
+        tbody.innerHTML = html;
     }
 
     function ulozitZmenyAut() {
@@ -1991,14 +2576,17 @@
         });
 
         db.collection("nastaveni").doc("auta").set({ seznam: noveSeznam }).then(() => {
+            auta = noveSeznam;
+            try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
             alert("Změny ve vozovém parku uloženy.");
             prepnout('sec-database');
-        });
+        }).catch(err => alert("Chyba při ukládání vozidel: " + err));
     }
 
     function otevritKartuVozidla(autoId) {
         aktivniKartaAutoId = autoId;
         const auto = auta.find(a => a.id === autoId);
+        if (!auto) return;
         document.getElementById('carCardTitle').innerHTML = `🗂️ Karta vozidla: ${auto.nazev} <span class="spz-tag" style="font-size:15px; min-width:90px; padding:2px; margin-left:10px;">${auto.spz}</span>`;
         
         document.getElementById('repairDate').value = "";
@@ -2027,9 +2615,7 @@
             document.getElementById('cardPoznamka').readOnly = jeServisak;
 
             const btnUlozitTech = document.getElementById('btnUlozitKartaTech');
-            if (btnUlozitTech) {
-                btnUlozitTech.style.display = 'block';
-            }
+            if (btnUlozitTech) btnUlozitTech.style.display = 'block';
 
             vykreslitNakladyKarty();
             prepnout('sec-car-card-detail');
@@ -2047,34 +2633,29 @@
             tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding: 15px;">Žádné nahlášené závady u tohoto vozidla.</td></tr>`;
         } else {
             zavady.sort((a, b) => (b.id || 0) - (a.id || 0));
-
+            let html = "";
             zavady.forEach(z => {
                 let zobrazitDatum = z.datum || "";
-                if (zobrazitDatum.includes(",")) {
-                    zobrazitDatum = zobrazitDatum.split(",")[0].trim();
-                }
+                if (zobrazitDatum.includes(",")) zobrazitDatum = zobrazitDatum.split(",")[0].trim();
 
                 let akceBtn = '';
                 if (jeServisak) {
                     akceBtn = `<span style="color:var(--text-muted); font-size:11px;">Pouze Admin</span>`;
+                } else if (z.zavadaVyresena) {
+                    akceBtn = `
+                        <div style="font-size:11px; color:#15803d; font-weight:bold; margin-bottom:5px;">✔️ Vyřešeno<br>${z.zavadaVyresenaDatum}</div>
+                        <button class="btn-delete" style="padding:3px 6px; font-size:11px;" onclick="smazatZavaduKarty('${z.docId}')">SMAZAT</button>
+                    `;
                 } else {
-                    if (z.zavadaVyresena) {
-                        akceBtn = `
-                            <div style="font-size:11px; color:#15803d; font-weight:bold; margin-bottom:5px;">✔️ Vyřešeno<br>${z.zavadaVyresenaDatum}</div>
-                            <button class="btn-delete" style="padding:3px 6px; font-size:11px;" onclick="smazatZavaduKarty('${z.docId}')">SMAZAT</button>
-                        `;
-                    } else {
-                        akceBtn = `
-                            <button style="padding:4px 8px; font-size:11px; background:#ef4444; color:white; border:none; border-radius:6px; cursor:pointer; margin-bottom:4px; font-weight:bold; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="vyresitZavaduKarty('${z.docId}')">❌ Vyřešit</button>
-                            <br>
-                            <button class="btn-delete" style="padding:3px 6px; font-size:11px; width: 100%;" onclick="smazatZavaduKarty('${z.docId}')">SMAZAT</button>
-                        `;
-                    }
+                    akceBtn = `
+                        <button style="padding:4px 8px; font-size:11px; background:#ef4444; color:white; border:none; border-radius:6px; cursor:pointer; margin-bottom:4px; font-weight:bold; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="vyresitZavaduKarty('${z.docId}')">❌ Vyřešit</button>
+                        <br>
+                        <button class="btn-delete" style="padding:3px 6px; font-size:11px; width: 100%;" onclick="smazatZavaduKarty('${z.docId}')">SMAZAT</button>
+                    `;
                 }
 
                 const trBg = z.zavadaVyresena ? 'background-color: #dcfce7;' : '';
-
-                tbody.innerHTML += `
+                html += `
                     <tr style="${trBg}">
                         <td class="nowrap">${zobrazitDatum}</td>
                         <td><strong>${z.ridic || "Neznámý"}</strong></td>
@@ -2083,32 +2664,24 @@
                     </tr>
                 `;
             });
+            tbody.innerHTML = html;
         }
 
         document.getElementById('zavadyOverlay').style.display = 'block';
     }
 
     function vyresitZavaduKarty(docId) {
-        if (jeServisak) {
-            alert("Chyba: Závady může řešit pouze administrátor!");
-            return;
-        }
-
+        if (jeServisak) { alert("Chyba: Závady může řešit pouze administrátor!"); return; }
         const dnes = new Date().toLocaleDateString("cs-CZ");
         db.collection("uzaverky").doc(docId).update({
             zavadaVyresena: true,
             zavadaVyresenaDatum: dnes
-        }).then(() => {
         }).catch(err => alert("Chyba při označování závady za vyřešenou: " + err));
     }
 
     function smazatZavaduKarty(docId) {
-        if (jeServisak) {
-            alert("Chyba: Záznamy o závadách může mazat pouze administrátor!");
-            return;
-        }
-
-        if (confirm("Opravdu si přejete smazat tento záznam o závadě z historie? Financialní uzávěrka zůstane zachována.")) {
+        if (jeServisak) { alert("Chyba: Záznamy o závadách může mazat pouze administrátor!"); return; }
+        if (confirm("Opravdu si přejete smazat tento záznam o závadě z historie? Finanční uzávěrka zůstane zachována.")) {
             db.collection("uzaverky").doc(docId).update({
                 zavada: "",
                 zavadaVyresena: firebase.firestore.FieldValue.delete(),
@@ -2122,45 +2695,42 @@
 
     function vykreslitNakladyKarty() {
         const tbody = document.getElementById('cardRepairsBody');
-        tbody.innerHTML = "";
+        if (!tbody) return;
         let celkem = 0;
 
         const filterOd = document.getElementById('repairFilterOd') ? document.getElementById('repairFilterOd').value : '';
         const filterDo = document.getElementById('repairFilterDo') ? document.getElementById('repairFilterDo').value : '';
         const filterAutor = document.getElementById('repairFilterAutor') ? document.getElementById('repairFilterAutor').value : '';
-        
         const filterText = document.getElementById('repairFilterText') ? document.getElementById('repairFilterText').value.toLowerCase().trim() : '';
         const hledanaSlova = filterText.split(/\s+/).filter(s => s.length > 0);
 
         const serazeneNaklady = [...aktivniKartaData.naklady].sort((a, b) => {
-            const dateCmp = b.datum.localeCompare(a.datum);
+            const dateCmp = (b.datum || "").localeCompare(a.datum || "");
             if (dateCmp !== 0) return dateCmp;
-            return b.id - a.id; 
+            return (b.id || 0) - (a.id || 0); 
         });
 
+        let html = "";
         serazeneNaklady.forEach(n => {
             const zapsal = n.autor || 'admin';
-
             if (filterOd && n.datum < filterOd) return;
             if (filterDo && n.datum > filterDo) return;
             if (filterAutor && zapsal !== filterAutor) return;
             
             if (hledanaSlova.length > 0) {
                 const popisText = (n.popis || "").toLowerCase();
-                const obsahujeVse = hledanaSlova.every(slovo => popisText.includes(slovo));
-                if (!obsahujeVse) return; 
+                if (!hledanaSlova.every(slovo => popisText.includes(slovo))) return; 
             }
 
-            celkem += n.cena;
-            let zobrazitDatum = n.datum;
+            celkem += (parseInt(n.cena) || 0);
+            let zobrazitDatum = n.datum || "";
             if(zobrazitDatum.includes("-")) {
                 const p = zobrazitDatum.split("-");
                 zobrazitDatum = `${p[2]}.${p[1]}.${p[0]}`;
             }
 
             const trClass = zapsal === 'servis' ? 'class="servisni-radek"' : '';
-
-            tbody.innerHTML += `
+            html += `
                 <tr ${trClass}>
                     <td class="nowrap">${zobrazitDatum}</td>
                     <td class="number-col">${n.km ? n.km + ' km' : '-'}</td>
@@ -2172,6 +2742,7 @@
                 </tr>
             `;
         });
+        tbody.innerHTML = html;
         document.getElementById('cardRepairsTotal').innerText = `-${celkem} Kč`;
     }
 
@@ -2197,6 +2768,7 @@
             }
         }
         db.collection("karty_vozidel").doc(aktivniKartaAutoId.toString()).set(aktivniKartaData).then(() => {
+            kartyStazenyProStatistiky = false;
             alert("Technické údaje karty vozidla byly úspěšně uloženy.");
         }).catch(err => alert("Chyba při ukládání údajů: " + err));
     }
@@ -2219,7 +2791,7 @@
             }
         }
 
-        const novýNaklad = {
+        const novyNaklad = {
             id: Date.now(),
             datum: dat,
             km: km,
@@ -2228,9 +2800,10 @@
             autor: jeServisak ? 'servis' : 'admin'
         };
 
-        aktivniKartaData.naklady.push(novýNaklad);
+        aktivniKartaData.naklady.push(novyNaklad);
         
         db.collection("karty_vozidel").doc(aktivniKartaAutoId.toString()).set(aktivniKartaData).then(() => {
+            kartyStazenyProStatistiky = false;
             document.getElementById('repairDate').value = "";
             document.getElementById('repairKm').value = "";
             document.getElementById('repairText').value = "";
@@ -2243,6 +2816,7 @@
         if(confirm("Opravdu si přejete smazat tento náklad / opravu z historie?")) {
             aktivniKartaData.naklady = aktivniKartaData.naklady.filter(n => n.id !== nakladId);
             db.collection("karty_vozidel").doc(aktivniKartaAutoId.toString()).set(aktivniKartaData).then(() => {
+                kartyStazenyProStatistiky = false;
                 vykreslitNakladyKarty();
             }).catch(err => alert("Chyba při mazání nákladu: " + err));
         }
@@ -2251,62 +2825,66 @@
     function nactiAdokresliRidice() {
         const tbody = document.getElementById('editDriversBody');
         if(!tbody) return;
-        tbody.innerHTML = "";
-        
+        let html = "";
         Object.keys(ridici).forEach(r => {
             if(r === 'admin') return; 
-            tbody.innerHTML += `
+            const safeKey = r.replace(/'/g, "\\'");
+            html += `
                 <tr>
                     <td><strong>${r}</strong></td>
-                    <td><input type="text" class="edit-car-input" id="editDriverPass_${r}" value="${ridici[r]}"></td>
-                    <td><button class="btn-delete" onclick="adminSmazatRidice('${r}')">SMAZAT</button></td>
+                    <td><input type="text" class="edit-car-input" data-driver="${r}" value="${ridici[r]}"></td>
+                    <td><button class="btn-delete" onclick="adminSmazatRidice('${safeKey}')">SMAZAT</button></td>
                 </tr>
             `;
         });
+        tbody.innerHTML = html;
     }
 
-   function adminPridatRidice() {
+    function adminPridatRidice() {
         const u = document.getElementById('adminNewUser').value.trim();
         const p = document.getElementById('adminNewPass').value.trim();
         if(u && p) {
             ridici[u] = p;
             db.collection("nastaveni").doc("ridici").set(ridici).then(() => {
+                try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
                 document.getElementById('adminNewUser').value = "";
                 document.getElementById('adminNewPass').value = "";
                 nactiAdokresliRidice();
+                aktualizujIndikatorPripojeni(false);
                 alert(`Řidič "${u}" byl úspěšně přidán do databáze.`);
-            }).catch((err) => {
-                alert("Chyba při ukládání do databáze: " + err);
-            });
+            }).catch((err) => alert("Chyba při ukládání do databáze: " + err));
         } else alert("Vyplňte jméno i heslo!");
     }
 
     function adminSmazatRidice(r) {
-        if(confirm(`Opravdu smazat řidiče "${r}" z databáze?`)) {
+        if(confirm(`Opravdu smazat řidiče "${r}" z databáze? (Pro trvalé uložení klikněte poté na ULOŽIT ZMĚNY ŘIDIČŮ)`)) {
             delete ridici[r];
             nactiAdokresliRidice();
         }
     }
 
     function ulozitZmenyRidicu() {
-        Object.keys(ridici).forEach(r => {
-            if(r === 'admin') return;
-            const el = document.getElementById(`editDriverPass_${r}`);
-            if(el) ridici[r] = el.value.trim();
+        document.querySelectorAll('#editDriversBody input[data-driver]').forEach(el => {
+            const jmeno = el.getAttribute('data-driver');
+            if (jmeno && ridici[jmeno] !== undefined) {
+                ridici[jmeno] = el.value.trim();
+            }
         });
 
         db.collection("nastaveni").doc("ridici").set(ridici).then(() => {
+            try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
+            aktualizujIndikatorPripojeni(false);
             alert("Změny řidičů úspěšně uloženy.");
             prepnout('sec-database');
-        });
+        }).catch(err => alert("Chyba při ukládání řidičů: " + err));
     }
 
     function nactiAvykresliLogy() {
         const tbody = document.getElementById('loginLogsBody');
         if (!tbody) return;
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:15px;">Načítám záznamy o přihlášení...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:15px;">Načítám posledních 200 přihlášení...</td></tr>`;
         
-        db.collection("logy_prihlaseni").orderBy("timestamp", "desc").get().then((querySnapshot) => {
+        db.collection("logy_prihlaseni").orderBy("timestamp", "desc").limit(200).get().then((querySnapshot) => {
             logyDatabaze = [];
             querySnapshot.forEach((doc) => {
                 let data = doc.data();
@@ -2322,28 +2900,17 @@
 
     function vykreslitLogy() {
         const tbody = document.getElementById('loginLogsBody');
+        if (!tbody) return;
         const dateFrom = document.getElementById('logDateFrom').value;
         const dateTo = document.getElementById('logDateTo').value;
-
-        tbody.innerHTML = "";
 
         const filtrovaneLogy = logyDatabaze.filter(d => {
             if (dateFrom || dateTo) {
                 const match = (d.datum || "").match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
                 if (!match) return false;
-                
                 const logDate = new Date(match[3], match[2] - 1, match[1]);
-                
-                if (dateFrom) {
-                    const fromDate = new Date(dateFrom);
-                    fromDate.setHours(0, 0, 0, 0); 
-                    if (logDate < fromDate) return false;
-                }
-                if (dateTo) {
-                    const toDate = new Date(dateTo);
-                    toDate.setHours(23, 59, 59, 999); 
-                    if (logDate > toDate) return false;
-                }
+                if (dateFrom && logDate < new Date(dateFrom + 'T00:00:00')) return false;
+                if (dateTo && logDate > new Date(dateTo + 'T23:59:59')) return false;
             }
             return true;
         });
@@ -2353,15 +2920,13 @@
             return;
         }
 
+        let html = "";
         filtrovaneLogy.forEach((data) => {
-            let mapBtn = '';
-            if (data.gpsLat && data.gpsLng) {
-                mapBtn = `<button class="btn-status" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; font-size:16px;" title="Zobrazit místo přihlášení na mapě" onclick="window.open('https://maps.google.com/?q=${data.gpsLat},${data.gpsLng}', '_blank')">📍</button>`;
-            } else {
-                mapBtn = `<button class="btn-status" style="background:#f1f5f9; color:#94a3b8; border:1px solid #e2e8f0; font-size:16px; cursor:not-allowed; opacity:0.6;" title="Poloha není k dispozici">📍</button>`;
-            }
+            const mapBtn = (data.gpsLat && data.gpsLng)
+                ? `<button class="btn-status" style="background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; font-size:16px;" title="Zobrazit místo přihlášení na mapě" onclick="window.open('https://maps.google.com/?q=${data.gpsLat},${data.gpsLng}', '_blank')">📍</button>`
+                : `<button class="btn-status" style="background:#f1f5f9; color:#94a3b8; border:1px solid #e2e8f0; font-size:16px; cursor:not-allowed; opacity:0.6;" title="Poloha není k dispozici">📍</button>`;
 
-            tbody.innerHTML += `
+            html += `
                 <tr>
                     <td style="text-align: center;">${mapBtn}</td>
                     <td>${data.datum || "Neznámý čas"}</td>
@@ -2372,6 +2937,7 @@
                 </tr>
             `;
         });
+        tbody.innerHTML = html;
     }
 
     function smazatLog(docId) {
@@ -2392,16 +2958,8 @@
                 const match = (d.datum || "").match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
                 if (!match) return false;
                 const logDate = new Date(match[3], match[2] - 1, match[1]);
-                if (dateFrom) {
-                    const fromDate = new Date(dateFrom);
-                    fromDate.setHours(0, 0, 0, 0); 
-                    if (logDate < fromDate) return false;
-                }
-                if (dateTo) {
-                    const toDate = new Date(dateTo);
-                    toDate.setHours(23, 59, 59, 999); 
-                    if (logDate > toDate) return false;
-                }
+                if (dateFrom && logDate < new Date(dateFrom + 'T00:00:00')) return false;
+                if (dateTo && logDate > new Date(dateTo + 'T23:59:59')) return false;
             }
             return true;
         });
@@ -2410,10 +2968,7 @@
             alert("Nejsou zobrazeny žádné záznamy ke smazání. Upravte filtr.");
             return;
         }
-
-        if (!confirm(`POZOR! Opravdu chcete TRVALE SMAZAT ${logyKeSmazani.length} zobrazených záznamů o přihlášení?`)) {
-            return;
-        }
+        if (!confirm(`POZOR! Opravdu chcete TRVALE SMAZAT ${logyKeSmazani.length} zobrazených záznamů o přihlášení?`)) return;
 
         const heslo = prompt("Pro hromadné smazání zadejte heslo administrátora:");
         if (!overitHesloAdmina(heslo)) {
@@ -2423,16 +2978,11 @@
 
         try {
             document.getElementById('loginLogsBody').innerHTML = `<tr><td colspan="4" style="text-align:center; padding:15px; font-weight:bold;">Mažu ${logyKeSmazani.length} záznamů... čekejte prosím.</td></tr>`;
-            
-            const slibyMazani = logyKeSmazani.map(log => db.collection("logy_prihlaseni").doc(log.docId).delete());
-            await Promise.all(slibyMazani);
-            
+            await Promise.all(logyKeSmazani.map(log => db.collection("logy_prihlaseni").doc(log.docId).delete()));
             alert(`Úspěšně smazáno ${logyKeSmazani.length} záznamů.`);
-            
             document.getElementById('logDateFrom').value = '';
             document.getElementById('logDateTo').value = '';
             nactiAvykresliLogy();
-
         } catch (err) {
             alert("Došlo k chybě při hromadném mazání: " + err);
             nactiAvykresliLogy();
@@ -2444,51 +2994,50 @@
         if (heslo === null) return;
         if (!overitHesloAdmina(heslo)) { alert("Nesprávné heslo! Export zrušen."); return; }
 
-        if(databaze.length === 0) { alert("Žádná data k exportu!"); return; }
-        
-        let csvContent = "\uFEFF"; 
-        csvContent += "Stav;Datum a cas;Ridic;Vozidlo;SPZ;Obalka;GPS Poloha;Ujeto celkem (km);Km Start;Km Cil;Odecet km;Trzba (Kce);Litru;Cena Tankovani;Km Pumpa;Vydaje Nadrazaci;Vydaje Ostatni;Poznamka;K odevzdani (Kce)\r\n";
-        
-        const exportniSerazena = [...databaze].sort((a, b) => {
-            const idA = a.id || 0;
-            const idB = b.id || 0;
-            if (idA !== idB) return idB - idA;
-            return (b.datum || "").localeCompare(a.datum || "");
-        });
-
-        exportniSerazena.forEach(d => {
-            const kmStart = d.kmStart !== undefined ? parseInt(d.kmStart) : 0;
-            const kmCil = d.kmCil !== undefined ? parseInt(d.kmCil) : 0;
-            const odpocetKm = d.odpocetKm !== undefined ? parseInt(d.odpocetKm) : 0;
+        const provedExport = () => {
+            if(databaze.length === 0) { alert("Žádná data k exportu!"); return; }
+            let csvContent = "\uFEFF"; 
+            csvContent += "Stav;Datum a cas;Ridic;Vozidlo;SPZ;Obalka;GPS Poloha;Ujeto celkem (km);Km Start;Km Cil;Odecet km;Trzba (Kce);Litru;Cena Tankovani;Km Pumpa;Vydaje Nadrazaci;Vydaje Ostatni;Poznamka;K odevzdani (Kce)\r\n";
             
-            let ujetoCelkem = d.ujetoCelkem !== undefined ? parseInt(d.ujetoCelkem) : 0;
-            if(ujetoCelkem === 0 && kmCil > kmStart) ujetoCelkem = kmCil - kmStart;
-            
-            const cisteKm = Math.max(0, ujetoCelkem - odpocetKm);
-            let trzbaBrutto = d.trzbaBrutto !== undefined ? parseInt(d.trzbaBrutto) : 0;
-            if (trzbaBrutto === 0 && cisteKm > 0) trzbaBrutto = cisteKm * SAZBA;
-            
-            let gpsStr = (d.gpsLat && d.gpsLng) ? `${d.gpsLat},${d.gpsLng}` : '';
+            const exportniSerazena = [...databaze].sort((a, b) => (b.id || 0) - (a.id || 0));
 
-            let řádek = [
-                d.zkontrolovano ? 'Zkontrolovano' : 'Nezkontrolovano',
-                d.datum || '', d.ridic || '', d.autoNazev || '', d.autoSpz || '', d.obalka || '',
-                gpsStr, ujetoCelkem, kmStart, kmCil, odpocetKm, trzbaBrutto,
-                d.fuelLitry !== undefined ? d.fuelLitry : 0, d.fuelCena !== undefined ? d.fuelCena : 0, d.fuelKm !== undefined ? d.fuelKm : 0, 
-                d.vydajeNazdrazaci !== undefined ? d.vydajeNazdrazaci : 0, d.vydajeOstatni !== undefined ? d.vydajeOstatni : 0,
-                `"${(d.vydajePoznamka || '').replace(/"/g, '""')}"`, d.kOdevzdani !== undefined ? d.kOdevzdani : 0
-            ];
-            csvContent += řádek.join(";") + "\r\n";
-        });
+            exportniSerazena.forEach(d => {
+                const kmStart = d.kmStart !== undefined ? parseInt(d.kmStart) : 0;
+                const kmCil = d.kmCil !== undefined ? parseInt(d.kmCil) : 0;
+                const odpocetKm = d.odpocetKm !== undefined ? parseInt(d.odpocetKm) : 0;
+                let ujetoCelkem = d.ujetoCelkem !== undefined ? parseInt(d.ujetoCelkem) : 0;
+                if(ujetoCelkem === 0 && kmCil > kmStart) ujetoCelkem = kmCil - kmStart;
+                const cisteKm = Math.max(0, ujetoCelkem - odpocetKm);
+                let trzbaBrutto = d.trzbaBrutto !== undefined ? parseInt(d.trzbaBrutto) : 0;
+                if (trzbaBrutto === 0 && cisteKm > 0) trzbaBrutto = cisteKm * SAZBA;
+                let gpsStr = (d.gpsLat && d.gpsLng) ? `${d.gpsLat},${d.gpsLng}` : '';
 
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.setAttribute("href", url);
-        link.setAttribute("download", `GreenTaxi_Export_${new Date().toLocaleDateString('cs-CZ')}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+                let radek = [
+                    d.zkontrolovano ? 'Zkontrolovano' : 'Nezkontrolovano',
+                    d.datum || '', d.ridic || '', d.autoNazev || '', d.autoSpz || '', d.obalka || '',
+                    gpsStr, ujetoCelkem, kmStart, kmCil, odpocetKm, trzbaBrutto,
+                    d.fuelLitry !== undefined ? d.fuelLitry : 0, d.fuelCena !== undefined ? d.fuelCena : 0, d.fuelKm !== undefined ? d.fuelKm : 0, 
+                    d.vydajeNazdrazaci !== undefined ? d.vydajeNazdrazaci : 0, d.vydajeOstatni !== undefined ? d.vydajeOstatni : 0,
+                    `"${(d.vydajePoznamka || '').replace(/"/g, '""')}"`, d.kOdevzdani !== undefined ? d.kOdevzdani : 0
+                ];
+                csvContent += radek.join(";") + "\r\n";
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `GreenTaxi_Export_${new Date().toLocaleDateString('cs-CZ')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        if (!nactenaKompletniHistorie) {
+            nacistKompletniHistorii(provedExport);
+        } else {
+            provedExport();
+        }
     }
 
     function vyvolatImportCSV() {
@@ -2500,24 +3049,14 @@
         if (!file) return;
 
         const heslo = prompt("Pro import dat z CSV souboru zadejte administrátorské heslo:");
-        
-        if (heslo === null) {
-            event.target.value = ""; 
-            return;
-        }
-        if (!overitHesloAdmina(heslo)) { 
-            alert("Nesprávné heslo! Import zrušen."); 
-            event.target.value = ""; 
-            return; 
-        }
+        if (heslo === null) { event.target.value = ""; return; }
+        if (!overitHesloAdmina(heslo)) { alert("Nesprávné heslo! Import zrušen."); event.target.value = ""; return; }
 
         const reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onload = async function(e) {
             const text = e.target.result;
             const lines = text.split(/\r?\n/);
-            
             if (lines.length <= 1) { alert("Soubor je prázdný nebo neobsahuje data!"); return; }
-            
             if (!lines[0].includes("Datum a cas") && !lines[0].includes("Ridic")) {
                 alert("Vybraný soubor pravděpodobně nemá správný formát struktury Green Taxi!");
                 return;
@@ -2525,9 +3064,9 @@
 
             let uspesnePridano = 0;
             let preskoceno = 0;
-            
             const hasGPSCol = lines[0].includes("GPS Poloha");
             const shiftIdx = hasGPSCol ? 1 : 0;
+            const sliby = [];
 
             for (let i = 1; i < lines.length; i++) {
                 const line = lines[i].trim();
@@ -2539,28 +3078,15 @@
 
                 for (let c = 0; c < line.length; c++) {
                     const char = line[c];
-                    if (char === '"') {
-                        insideQuotes = !insideQuotes;
-                    } else if (char === ';' && !insideQuotes) {
-                        parts.push(currentPart);
-                        currentPart = "";
-                    } else {
-                        currentPart += char;
-                    }
+                    if (char === '"') insideQuotes = !insideQuotes;
+                    else if (char === ';' && !insideQuotes) { parts.push(currentPart); currentPart = ""; }
+                    else currentPart += char;
                 }
                 parts.push(currentPart);
 
                 if (parts.length < (18 + shiftIdx)) { preskoceno++; continue; }
 
-                const d_stav = parts[0];
-                const d_datum = parts[1];
-                const d_ridic = parts[2];
-                const d_autoNazev = parts[3];
-                const d_autoSpz = parts[4];
-                const d_obalka = parts[5];
-                
-                let d_gpsLat = null;
-                let d_gpsLng = null;
+                let d_gpsLat = null, d_gpsLng = null;
                 if (hasGPSCol && parts[6]) {
                     const coords = parts[6].split(',');
                     if (coords.length === 2) {
@@ -2582,16 +3108,16 @@
                 const d_vydajePoznamka = parts[16 + shiftIdx];
                 const d_kOdevzdani = parseInt(parts[17 + shiftIdx]) || 0;
 
-                const vygenerovaneId = Date.now() + i;
+                const nalezeneAuto = auta.find(a => a.spz === parts[4] || a.nazev === parts[3]);
 
-                const importovanyZaznam = {
-                    id: vygenerovaneId,
-                    datum: d_datum,
-                    ridic: d_ridic,
-                    autoId: 0, 
-                    autoNazev: d_autoNazev,
-                    autoSpz: d_autoSpz,
-                    obalka: d_obalka,
+                sliby.push(db.collection("uzaverky").add({
+                    id: Date.now() + i,
+                    datum: parts[1],
+                    ridic: parts[2],
+                    autoId: nalezeneAuto ? nalezeneAuto.id : 0, 
+                    autoNazev: parts[3],
+                    autoSpz: parts[4],
+                    obalka: parts[5],
                     gpsLat: d_gpsLat,
                     gpsLng: d_gpsLng,
                     kmStart: d_kmStart,
@@ -2608,54 +3134,59 @@
                     vydajePoznamka: d_vydajePoznamka,
                     celkoveVydaje: d_fuelCena + d_vydajeNazdrazaci + d_vydajeOstatni,
                     kOdevzdani: d_kOdevzdani,
-                    zkontrolovano: d_stav === "Zkontrolovano" ? true : false
-                };
-
-                db.collection("uzaverky").add(importovanyZaznam);
+                    zkontrolovano: parts[0] === "Zkontrolovano"
+                }));
                 uspesnePridano++;
             }
 
-            alert(`Import úspěšně dokončen!\nNahráno položek: ${uspesnePridano}\nVynecháno řádků: ${preskoceno}`);
+            try {
+                await Promise.all(sliby);
+                alert(`Import úspěšně dokončen!\nNahráno položek: ${uspesnePridano}\nVynecháno řádků: ${preskoceno}`);
+            } catch (err) {
+                alert("Chyba během nahrávání položek do Firebase: " + err);
+            }
             document.getElementById('csvFileInput').value = "";
         };
         reader.readAsText(file);
     }
 
+    let stkKontrolaProbehla = false;
     function zkontrolovatBliziciSeSTK() {
+        if (stkKontrolaProbehla) return;
+        stkKontrolaProbehla = true;
+
         db.collection("karty_vozidel").get().then((querySnapshot) => {
             const dnes = new Date();
             dnes.setHours(0, 0, 0, 0);
-            
             const zaSedmDni = new Date();
             zaSedmDni.setDate(dnes.getDate() + 7);
             zaSedmDni.setHours(23, 59, 59, 999);
             
-            let autaSBliziciSeSTK = [];
-            let autaSPropadlouSTK = [];
-            let autaSBliziciSeZnamkou = [];
-            let autaSPropadlouZnamkou = [];
-            let autaBliziciSeOlej = [];
-            let autaPropadlyOlej = [];
+            let autaSBliziciSeSTK = [], autaSPropadlouSTK = [];
+            let autaSBliziciSeZnamkou = [], autaSPropadlouZnamkou = [];
+            let autaBliziciSeOlej = [], autaPropadlyOlej = [];
             let autaSeZavadou = [];
+
+            vsechnyKartyDataStav = [];
 
             querySnapshot.forEach((doc) => {
                 const data = doc.data();
                 const autoId = doc.id;
-                
                 const carObj = auta.find(a => a.id.toString() === autoId);
                 const nazevAuta = carObj ? `${carObj.nazev} (${carObj.spz})` : `Vůz ID ${autoId}`;
+
+                if (data.naklady) {
+                    data.naklady.forEach(n => vsechnyKartyDataStav.push({...n, autoNazev: carObj ? carObj.nazev : "Neznámé"}));
+                }
                 
                 if (data.stk && data.stk.trim() !== "") {
                     const parts = data.stk.split('-');
                     if (parts.length === 3) {
                         const datumSTK = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
                         if (!isNaN(datumSTK.getTime())) {
-                            const zformatovaneDatum = datumSTK.toLocaleDateString('cs-CZ');
-                            if (datumSTK < dnes) {
-                                autaSPropadlouSTK.push(`• ${nazevAuta} (PROPADLA: ${zformatovaneDatum})`);
-                            } else if (datumSTK <= zaSedmDni) {
-                                autaSBliziciSeSTK.push(`• ${nazevAuta} (končí: ${zformatovaneDatum})`);
-                            }
+                            const zf = datumSTK.toLocaleDateString('cs-CZ');
+                            if (datumSTK < dnes) autaSPropadlouSTK.push(`• ${nazevAuta} (PROPADLA: ${zf})`);
+                            else if (datumSTK <= zaSedmDni) autaSBliziciSeSTK.push(`• ${nazevAuta} (končí: ${zf})`);
                         }
                     }
                 }
@@ -2665,118 +3196,84 @@
                     if (partsZ.length === 3) {
                         const datumZnamka = new Date(parseInt(partsZ[0]), parseInt(partsZ[1]) - 1, parseInt(partsZ[2]));
                         if (!isNaN(datumZnamka.getTime())) {
-                            const zformatovaneDatumZ = datumZnamka.toLocaleDateString('cs-CZ');
-                            if (datumZnamka < dnes) {
-                                autaSPropadlouZnamkou.push(`• ${nazevAuta} (PROPADLA: ${zformatovaneDatumZ})`);
-                            } else if (datumZnamka <= zaSedmDni) {
-                                autaSBliziciSeZnamkou.push(`• ${nazevAuta} (končí: ${zformatovaneDatumZ})`);
-                            }
+                            const zfZ = datumZnamka.toLocaleDateString('cs-CZ');
+                            if (datumZnamka < dnes) autaSPropadlouZnamkou.push(`• ${nazevAuta} (PROPADLA: ${zfZ})`);
+                            else if (datumZnamka <= zaSedmDni) autaSBliziciSeZnamkou.push(`• ${nazevAuta} (končí: ${zfZ})`);
                         }
                     }
                 }
-            
-                let nejnovejsiZavadyAut = {};
-                
-                databaze.forEach(zaznam => {
-                    if (zaznam.zavada && zaznam.zavada.trim() !== "") {
-                        let klicAuta = zaznam.autoSpz || zaznam.autoNazev;
-                        if (!nejnovejsiZavadyAut[klicAuta] || (zaznam.id && nejnovejsiZavadyAut[klicAuta].id && zaznam.id > nejnovejsiZavadyAut[klicAuta].id)) {
-                            nejnovejsiZavadyAut[klicAuta] = zaznam;
-                        }
-                    }
-                });
-
-                Object.values(nejnovejsiZavadyAut).forEach(zaznam => {
-                    if (!zaznam.zavadaVyresena) { 
-                        const textZavady = `• ${zaznam.autoNazev} (${zaznam.autoSpz}) - nahlásil(a) ${zaznam.ridic}:\n  "${zaznam.zavada}"`;
-                        if (!autaSeZavadou.includes(textZavady)) {
-                            autaSeZavadou.push(textZavady);
-                        }
-                    }
-                });
 
                 if (data.interval && data.interval !== "") {
                     const targetKm = parseInt(data.interval); 
-                    
                     if (carObj && !isNaN(targetKm) && targetKm > 0) {
-                        const currentKm = parseInt(carObj.km) || 0; 
-                        const zbyvaKm = targetKm - currentKm;
-                        
-                        if (zbyvaKm < 0) {
-                            autaPropadlyOlej.push(`• ${nazevAuta} (PŘEJETO O: ${Math.abs(zbyvaKm)} km! Mělo být při ${targetKm} km)`);
-                        } else if (zbyvaKm <= 1000) {
-                            autaBliziciSeOlej.push(`• ${nazevAuta} (zbývá: ${zbyvaKm} km, výměna při ${targetKm} km)`);
-                        }
+                        const zbyvaKm = targetKm - (parseInt(carObj.km) || 0);
+                        if (zbyvaKm < 0) autaPropadlyOlej.push(`• ${nazevAuta} (PŘEJETO O: ${Math.abs(zbyvaKm)} km! Mělo být při ${targetKm} km)`);
+                        else if (zbyvaKm <= 1000) autaBliziciSeOlej.push(`• ${nazevAuta} (zbývá: ${zbyvaKm} km, výměna při ${targetKm} km)`);
                     }
                 }
             });
-            
-            function prehrajPipnuti() {
-                try {
-                    let AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioContext) return;
-                    let audioCtx = new AudioContext();
-                    let oscillator = audioCtx.createOscillator();
-                    let gainNode = audioCtx.createGain();
-                    
-                    oscillator.connect(gainNode);
-                    gainNode.connect(audioCtx.destination);
-                    
-                    oscillator.type = 'sine';          
-                    oscillator.frequency.value = 800;  
-                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); 
-                    
-                    oscillator.start();
-                    oscillator.stop(audioCtx.currentTime + 0.15); 
-                } catch (zvukChyba) {
-                    console.warn("Prohlížeč zablokoval automatické přehrání zvuku:", zvukChyba);
+
+            kartyStazenyProStatistiky = true;
+
+            let nejnovejsiZavadyAut = {};
+            databaze.forEach(zaznam => {
+                if (zaznam.zavada && zaznam.zavada.trim() !== "") {
+                    let klicAuta = zaznam.autoSpz || zaznam.autoNazev;
+                    if (!nejnovejsiZavadyAut[klicAuta] || ((zaznam.id || 0) > (nejnovejsiZavadyAut[klicAuta].id || 0))) {
+                        nejnovejsiZavadyAut[klicAuta] = zaznam;
+                    }
                 }
-            }
+            });
+
+            Object.values(nejnovejsiZavadyAut).forEach(zaznam => {
+                if (!zaznam.zavadaVyresena) { 
+                    const textZavady = `• ${zaznam.autoNazev} (${zaznam.autoSpz}) - nahlásil(a) ${zaznam.ridic}:\n  "${zaznam.zavada}"`;
+                    if (!autaSeZavadou.includes(textZavady)) autaSeZavadou.push(textZavady);
+                }
+            });
 
             let zprava = "";
-                
             if (autaSPropadlouSTK.length > 0) zprava += "🚨 PROPADLÁ STK:\n" + autaSPropadlouSTK.join("\n") + "\n\n";
             if (autaSBliziciSeSTK.length > 0) zprava += "⏳ STK KONČÍ DO 7 DNÍ:\n" + autaSBliziciSeSTK.join("\n") + "\n\n";
-                
             if (autaSPropadlouZnamkou.length > 0) zprava += "🚨 PROPADLÁ DÁLNIČNÍ ZNÁMKA:\n" + autaSPropadlouZnamkou.join("\n") + "\n\n";
             if (autaSBliziciSeZnamkou.length > 0) zprava += "🎫 DÁLNIČNÍ ZNÁMKA KONČÍ DO 7 DNÍ:\n" + autaSBliziciSeZnamkou.join("\n") + "\n\n";
-                
             if (autaPropadlyOlej.length > 0) zprava += "🚨 PŘEJETÝ INTERVAL OLEJE:\n" + autaPropadlyOlej.join("\n") + "\n\n";
             if (autaBliziciSeOlej.length > 0) zprava += "🛢️ VÝMĚNA OLEJE DO 1000 KM:\n" + autaBliziciSeOlej.join("\n") + "\n\n";
-            
             if (autaSeZavadou.length > 0) zprava += "🔧 NAHLÁŠENÉ ZÁVADY:\n" + autaSeZavadou.join("\n") + "\n\n";    
 
             if (zprava !== "") {
-                try {
-                    prehrajPipnuti();
-                } catch (zvukovaChyba) {
-                    console.error("Nepodařilo se spustit funkci pípnutí:", zvukovaChyba);
-                }
-                    
-                setTimeout(function() {
-                    alert("⚠️ UPOZORNĚNÍ PRO ADMINISTRÁTORA:\n\n" + zprava.trim());
-                }, 100);
+                setTimeout(() => alert("⚠️ UPOZORNĚNÍ PRO ADMINISTRÁTORA:\n\n" + zprava.trim()), 150);
             }
-        }).catch((error) => {
-            console.error("Chyba při kontrole hlídačů (STK, známky, olej): ", error);
-        }); 
+        }).catch((error) => console.error("Chyba při kontrole hlídačů:", error)); 
     }
 
     function ulozitHesloServisu() {
         const noveHeslo = document.getElementById('adminServicePass').value.trim();
-        if (!noveHeslo) {
-            alert("Heslo servisu nesmí být prázdné!");
-            return;
-        }
+        if (!noveHeslo) { alert("Heslo servisu nesmí být prázdné!"); return; }
         
-        db.collection("nastaveni").doc("servis").set({
-            heslo: noveHeslo
-        }).then(() => {
+        db.collection("nastaveni").doc("servis").set({ heslo: noveHeslo }).then(() => {
+            SERVIS_HESLO = noveHeslo;
+            try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
             alert("Heslo pro tlačítko SERVIS bylo úspěšně změněno v databázi.");
-        }).catch((error) => {
-            console.error("Chyba při ukládání hesla: ", error);
-            alert("Chyba: Heslo se nepodařilo uložit.");
-        });
+        }).catch(() => alert("Chyba: Heslo se nepodařilo uložit."));
+    }
+
+    function naplnFiltryStatistik() {
+        const statCarSel = document.getElementById('statCarFilter');
+        const vybraneCar = statCarSel.value || "CELA_FIRMA";
+        let carHtml = '<option value="CELA_FIRMA">-- Celá firma (Všechna vozidla) --</option>';
+        const vsechnaJmenaAut = [...new Set([...auta.map(a => a.nazev), ...databaze.map(d => d.autoNazev)].filter(Boolean))];
+        vsechnaJmenaAut.forEach(c => carHtml += `<option value="${c}">${c}</option>`);
+        statCarSel.innerHTML = carHtml;
+        statCarSel.value = vsechnaJmenaAut.includes(vybraneCar) ? vybraneCar : "CELA_FIRMA";
+
+        const statDriverSel = document.getElementById('statDriverFilter');
+        const vybranyDriver = statDriverSel.value || "VSICHNI";
+        let drvHtml = '<option value="VSICHNI">-- Všichni řidiči --</option>';
+        const vsichniRidici = [...new Set([...Object.keys(ridici).filter(r => r !== 'admin'), ...databaze.map(d => d.ridic)].filter(Boolean))];
+        vsichniRidici.forEach(r => drvHtml += `<option value="${r}">${r}</option>`);
+        statDriverSel.innerHTML = drvHtml;
+        statDriverSel.value = vsichniRidici.includes(vybranyDriver) ? vybranyDriver : "VSICHNI";
     }
 
     function otevritStatistiky() {
@@ -2784,45 +3281,39 @@
         const prvniDenVMesici = new Date(dnes.getFullYear(), dnes.getMonth(), 1);
         
         if(!document.getElementById('statDateFrom').value) {
-            document.getElementById('statDateFrom').value = prvniDenVMesici.toISOString().split('T')[0];
+            const yyyy = prvniDenVMesici.getFullYear();
+            const mm = String(prvniDenVMesici.getMonth() + 1).padStart(2, '0');
+            document.getElementById('statDateFrom').value = `${yyyy}-${mm}-01`;
         }
         if(!document.getElementById('statDateTo').value) {
-            document.getElementById('statDateTo').value = dnes.toISOString().split('T')[0];
+            const yyyy = dnes.getFullYear();
+            const mm = String(dnes.getMonth() + 1).padStart(2, '0');
+            const dd = String(dnes.getDate()).padStart(2, '0');
+            document.getElementById('statDateTo').value = `${yyyy}-${mm}-${dd}`;
         }
 
-        const statCarSel = document.getElementById('statCarFilter');
-        const vybraneCar = statCarSel.value || "CELA_FIRMA";
-        statCarSel.innerHTML = '<option value="CELA_FIRMA">-- Celá firma (Všechna vozidla) --</option>';
-        let uniqueCars = [...new Set(databaze.map(d => d.autoNazev).filter(Boolean))];
-        uniqueCars.forEach(c => statCarSel.innerHTML += `<option value="${c}">${c}</option>`);
-        statCarSel.value = vybraneCar;
+        prepnout('sec-statistics');
 
-        const statDriverSel = document.getElementById('statDriverFilter');
-        const vybranyDriver = statDriverSel.value || "VSICHNI";
-        statDriverSel.innerHTML = '<option value="VSICHNI">-- Všichni řidiči --</option>';
-        let uniqueDrivers = [...new Set(databaze.map(d => d.ridic).filter(Boolean))];
-        uniqueDrivers.forEach(r => statDriverSel.innerHTML += `<option value="${r}">${r}</option>`);
-        statDriverSel.value = vybranyDriver;
-
-        db.collection("karty_vozidel").get().then((querySnapshot) => {
-            vsechnyKartyDataStav = [];
-            querySnapshot.forEach((doc) => {
-                let data = doc.data();
-                let carObj = auta.find(a => a.id.toString() === doc.id);
-                let carName = carObj ? carObj.nazev : "Neznámé";
-                
-                if (data.naklady) {
-                    data.naklady.forEach(n => {
-                        vsechnyKartyDataStav.push({...n, autoNazev: carName});
+        // Pro nejpřesnější párování tankovacích cyklů mezi řidiči načteme rovnou plnou historii
+        nacistKompletniHistorii(() => {
+            naplnFiltryStatistik();
+            if (kartyStazenyProStatistiky) {
+                vykreslitStatistiky();
+            } else {
+                db.collection("karty_vozidel").get().then((querySnapshot) => {
+                    vsechnyKartyDataStav = [];
+                    querySnapshot.forEach((doc) => {
+                        let data = doc.data();
+                        let carObj = auta.find(a => a.id.toString() === doc.id);
+                        let carName = carObj ? carObj.nazev : "Neznámé";
+                        if (data.naklady) {
+                            data.naklady.forEach(n => vsechnyKartyDataStav.push({...n, autoNazev: carName}));
+                        }
                     });
-                }
-            });
-            prepnout('sec-statistics');
-            vykreslitStatistiky();
-        }).catch(err => {
-            console.error("Chyba při stahování karet pro statistiky:", err);
-            prepnout('sec-statistics');
-            vykreslitStatistiky();
+                    kartyStazenyProStatistiky = true;
+                    vykreslitStatistiky();
+                }).catch(() => vykreslitStatistiky());
+            }
         });
     }
 
@@ -2851,22 +3342,24 @@
         const dateFromF = document.getElementById('statDateFrom').value;
         const dateToF = document.getElementById('statDateTo').value;
         const carF = document.getElementById('statCarFilter').value; 
-        const driverF = document.getElementById('statDriverFilter').value; // Nový parametr
+        const driverF = document.getElementById('statDriverFilter').value;
 
         let sumOdevzdat = 0, sumTrzba = 0, sumKm = 0, sumVydaje = 0, sumOpravy = 0, sumLitry = 0;
         let pocetUzaverek = 0;
 
+        const fromDateObj = dateFromF ? new Date(dateFromF + 'T00:00:00') : null;
+        const toDateObj = dateToF ? new Date(dateToF + 'T23:59:59') : null;
+
         const filtrovaneUzaverky = databaze.filter(d => {
             if (carF !== 'CELA_FIRMA' && d.autoNazev !== carF) return false;
-            if (driverF !== 'VSICHNI' && d.ridic !== driverF) return false; // Filtrování řidiče
+            if (driverF !== 'VSICHNI' && d.ridic !== driverF) return false;
 
-            if (dateFromF || dateToF) {
+            if (fromDateObj || toDateObj) {
                 const match = (d.datum || "").match(/(\d+)\.\s*(\d+)\.\s*(\d+)/);
                 if (!match) return false;
                 const dDate = new Date(match[3], match[2] - 1, match[1]);
-                
-                if (dateFromF && dDate < new Date(dateFromF + 'T00:00:00')) return false;
-                if (dateToF && dDate > new Date(dateToF + 'T23:59:59')) return false;
+                if (fromDateObj && dDate < fromDateObj) return false;
+                if (toDateObj && dDate > toDateObj) return false;
             }
             return true;
         });
@@ -2875,8 +3368,12 @@
             pocetUzaverek++;
             sumOdevzdat += parseInt(d.kOdevzdani) || 0;
             
-            let cisteKm = Math.max(0, (parseInt(d.ujetoCelkem) || 0) - (parseInt(d.odpocetKm) || 0));
-            sumKm += parseInt(d.ujetoCelkem) || 0;
+            let ujeto = parseInt(d.ujetoCelkem) || 0;
+            if (ujeto === 0 && (parseInt(d.kmCil) || 0) > (parseInt(d.kmStart) || 0)) {
+                ujeto = parseInt(d.kmCil) - parseInt(d.kmStart);
+            }
+            let cisteKm = Math.max(0, ujeto - (parseInt(d.odpocetKm) || 0));
+            sumKm += ujeto;
             
             let trzba = parseInt(d.trzbaBrutto) || 0;
             if (trzba === 0 && cisteKm > 0) trzba = cisteKm * SAZBA;
@@ -2888,10 +3385,8 @@
 
         const filtrovaneOpravy = vsechnyKartyDataStav.filter(naklad => {
             if (carF !== 'CELA_FIRMA' && naklad.autoNazev !== carF) return false;
-
             if (dateFromF && naklad.datum < dateFromF) return false;
             if (dateToF && naklad.datum > dateToF) return false;
-
             return true;
         });
 
@@ -2905,119 +3400,258 @@
         document.getElementById('statPocetUzaverek').innerText = pocetUzaverek;
         document.getElementById('statPalivoL').innerText = sumLitry.toFixed(2) + " L natankováno";
 
-        vykreslitPokrocileGrafy(filtrovaneUzaverky, filtrovaneOpravy, carF);
+        requestAnimationFrame(() => {
+            vykreslitPokrocileGrafy(filtrovaneUzaverky, filtrovaneOpravy, carF, driverF, dateFromF, dateToF);
+        });
     }
 
-    function vykreslitPokrocileGrafy(uzaverky, opravy, vybraneAuto) {
+    function vykreslitPokrocileGrafy(uzaverky, opravy, vybraneAuto, vybranyRidic, dateFromF, dateToF) {
+        if (typeof Chart === 'undefined') return;
+
+        // 0. NOVÁ ANALÝZA EKONOMIKY JÍZDY ŘIDIČŮ (PODLE REÁLNÝCH KM V TANKOVACÍCH CYKLECH)
+        znicGraf('driverEcoDelta');
+        const ecoZebricek = analyzujSpotrebuRidicuPodleKm(uzaverky, vybraneAuto, vybranyRidic, dateFromF, dateToF);
+
+        const elEcoBody = document.getElementById('driverEcoTableBody');
+        if (elEcoBody) {
+            if (ecoZebricek.length === 0) {
+                elEcoBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:15px; color:var(--text-muted);">V tomto období zatím nejsou uzavřené tankovací cykly (alespoň 2 navazující tankování stejného vozu).</td></tr>`;
+            } else {
+                elEcoBody.innerHTML = ecoZebricek.map((r, idx) => {
+                    const znamenko = r.delta > 0 ? '+' : '';
+                    let badgeClass = 'eco-neutral';
+                    if (r.delta > 0.15) badgeClass = 'eco-bad';
+                    else if (r.delta < -0.15) badgeClass = 'eco-good';
+
+                    const dopadText = r.dopadKc > 0
+                        ? `<span class="minus">+${r.dopadKc.toLocaleString('cs-CZ')} Kč navíc</span>`
+                        : (r.dopadKc < 0 ? `<span class="plus">${r.dopadKc.toLocaleString('cs-CZ')} Kč úspora</span>` : '0 Kč');
+
+                    return `
+                        <tr>
+                            <td><strong>${idx + 1}. ${r.jmeno}</strong> <small style="color:var(--text-muted);">(${r.pocetCyklu}× cyklus)</small></td>
+                            <td class="number-col">${r.km.toLocaleString('cs-CZ')} km</td>
+                            <td class="number-col">${r.litry.toFixed(1)} l</td>
+                            <td class="number-col"><strong>${r.vazenaSpotreba.toFixed(2)} l/100km</strong></td>
+                            <td class="number-col" style="color:var(--text-muted);">${r.normalAut.toFixed(2)} l</td>
+                            <td style="text-align:center;"><span class="eco-badge ${badgeClass}">${znamenko}${r.delta.toFixed(2)} l / 100km</span></td>
+                            <td class="number-col">${dopadText}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        const elEcoCanvas = document.getElementById('chartDriverEcoDelta');
+        if (elEcoCanvas) {
+            activeCharts['driverEcoDelta'] = new Chart(elEcoCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ecoZebricek.map(r => `${r.jmeno} (Ø ${r.vazenaSpotreba} l)`),
+                    datasets: [{
+                        label: 'Odchylka od průměru vozu (l / 100 km)',
+                        data: ecoZebricek.map(r => r.delta),
+                        backgroundColor: ecoZebricek.map(r => r.delta > 0.1 ? '#dc2626' : (r.delta < -0.1 ? '#16a34a' : '#64748b')),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const r = ecoZebricek[ctx.dataIndex];
+                                    if (!r) return '';
+                                    const zn = r.delta > 0 ? '+' : '';
+                                    return `${zn}${r.delta.toFixed(2)} l/100km oproti normálu vozu (${r.vazenaSpotreba} l vs. ${r.normalAut} l na ${r.km} km)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Rozdíl oproti normálu auta (l / 100 km)' }
+                        }
+                    }
+                }
+            });
+        }
+
         const unikatniDnySet = new Set();
         uzaverky.forEach(u => unikatniDnySet.add(ziskejKlicData(u.datum)));
-        let serazeneDny = Array.from(unikatniDnySet).sort();
+        opravy.forEach(o => { if (o.datum) unikatniDnySet.add(o.datum); });
+        let serazeneDny = Array.from(unikatniDnySet).filter(k => k !== "Neznámé").sort();
         let labelsDny = serazeneDny.map(k => formatKlicZobrazeni(k));
 
         let seznamAut = [];
         if (vybraneAuto === 'CELA_FIRMA') {
-            seznamAut = [...new Set(uzaverky.map(u => u.autoNazev).filter(Boolean))];
+            seznamAut = [...new Set([...auta.map(a => a.nazev), ...uzaverky.map(u => u.autoNazev)].filter(Boolean))];
         } else {
             seznamAut = [vybraneAuto];
         }
-        const barvyAut = ['#3b82f6', '#ef4444', '#f59e0b', '#8b5cf6', '#14b8a6', '#f97316', '#06b6d4', '#ec4899'];
+        const barvyAut = ['#2563eb', '#dc2626', '#d97706', '#7c3aed', '#0d9488', '#ea580c', '#0891b2', '#db2777', '#4f46e5', '#16a34a'];
 
-        znicGraf('fuelPrice');
-        let dataNafta = {};
-        uzaverky.forEach(u => {
-            if (u.fuelLitry > 0 && u.fuelCena > 0) {
-                const klic = ziskejKlicData(u.datum);
-                if(!dataNafta[klic]) dataNafta[klic] = { sumaCen:0, sumaLitru:0 };
-                dataNafta[klic].sumaCen += u.fuelCena;
-                dataNafta[klic].sumaLitru += u.fuelLitry;
-            }
-        });
-        const fuelValues = serazeneDny.map(klic => {
-            if(!dataNafta[klic]) return null;
-            return Math.round((dataNafta[klic].sumaCen / dataNafta[klic].sumaLitru) * 100) / 100;
-        });
-
-        activeCharts['fuelPrice'] = new Chart(document.getElementById('chartFuelPrice').getContext('2d'), {
-            type: 'line',
-            data: {
-                labels: labelsDny,
-                datasets: [{
-                    label: 'Průměrná cena tankování (Kč/l)',
-                    data: fuelValues,
-                    borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                    borderWidth: 3,
-                    tension: 0.3,
-                    fill: true,
-                    spanGaps: true
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
-
-        znicGraf('consumption');
-        let dataSpotreba = {};
-        
-        uzaverky.forEach(u => {
-            if(u.fuelLitry > 0 && u.autoNazev) {
-                let jeteKm = u.ujetoCelkem;
-                if(u.fuelKm > 0 && u.kmStart > 0 && u.fuelKm > u.kmStart) { jeteKm = u.fuelKm - u.kmStart; }
-                if(jeteKm > 0) {
-                    const klic = ziskejKlicData(u.datum);
-                    if(!dataSpotreba[klic]) dataSpotreba[klic] = {};
-                    if(!dataSpotreba[klic][u.autoNazev]) dataSpotreba[klic][u.autoNazev] = { l:0, km:0 };
-                    dataSpotreba[klic][u.autoNazev].l += u.fuelLitry;
-                    dataSpotreba[klic][u.autoNazev].km += jeteKm;
-                }
-            }
-        });
-
-        const datasetsSpotreba = seznamAut.map((auto, index) => {
-            let dataAuta = serazeneDny.map(klic => {
-                if(dataSpotreba[klic] && dataSpotreba[klic][auto]) {
-                    return Math.round((dataSpotreba[klic][auto].l / dataSpotreba[klic][auto].km) * 100 * 100) / 100;
-                }
-                return null;
-            });
-            return {
-                label: auto,
-                data: dataAuta,
-                borderColor: barvyAut[index % barvyAut.length],
-                borderWidth: 2,
-                tension: 0.2,
-                fill: false,
-                spanGaps: true
-            };
-        });
-
-        activeCharts['consumption'] = new Chart(document.getElementById('chartConsumption').getContext('2d'), {
-            type: 'line',
-            data: { labels: labelsDny, datasets: datasetsSpotreba },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
-
+        // 1. DOCHÁZKA ŘIDIČŮ
         znicGraf('drivers');
         let aktivitaRidicu = {};
+        if (vybranyRidic === 'VSICHNI') {
+            Object.keys(ridici).forEach(r => { if (r !== 'admin') aktivitaRidicu[r] = 0; });
+        } else if (vybranyRidic) {
+            aktivitaRidicu[vybranyRidic] = 0;
+        }
         uzaverky.forEach(u => {
-            if(u.ridic) aktivitaRidicu[u.ridic] = (aktivitaRidicu[u.ridic] || 0) + 1;
+            if (u.ridic) aktivitaRidicu[u.ridic] = (aktivitaRidicu[u.ridic] || 0) + 1;
         });
-        
-        let serazeniRidici = Object.keys(aktivitaRidicu).sort((a,b) => aktivitaRidicu[b] - aktivitaRidicu[a]);
+        let serazeniRidici = Object.keys(aktivitaRidicu).sort((a, b) => aktivitaRidicu[b] - aktivitaRidicu[a]);
 
-        activeCharts['drivers'] = new Chart(document.getElementById('chartDrivers').getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: serazeniRidici,
-                datasets: [{
-                    label: 'Počet odevzdaných uzávěrek',
-                    data: serazeniRidici.map(r => aktivitaRidicu[r]),
-                    backgroundColor: '#1e293b',
-                    borderRadius: 4
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
+        const elDrivers = document.getElementById('chartDrivers');
+        if (elDrivers) {
+            activeCharts['drivers'] = new Chart(elDrivers.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: serazeniRidici,
+                    datasets: [{
+                        label: 'Počet odjetých směn (uzávěrek)',
+                        data: serazeniRidici.map(r => aktivitaRidicu[r]),
+                        backgroundColor: '#2e7d32',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+        }
+
+        // PŘÍPRAVA DAT SPOTŘEBY VOZIDEL
+        let souhrnAutSpotreba = {};
+        let tankovaniAutaChronologicky = {};
+        const chronologickeUzaverky = [...uzaverky].sort((a, b) => (a.id || 0) - (b.id || 0));
+
+        chronologickeUzaverky.forEach(u => {
+            if (!u.autoNazev || !(parseFloat(u.fuelLitry) > 0)) return;
+            const vysl = spocitejSpotrebuZaznamu(u);
+            if (vysl && vysl.kmInterval >= 35 && vysl.spotreba >= 2.5 && vysl.spotreba <= 22) {
+                if (!souhrnAutSpotreba[u.autoNazev]) souhrnAutSpotreba[u.autoNazev] = { l: 0, km: 0 };
+                souhrnAutSpotreba[u.autoNazev].l += parseFloat(u.fuelLitry);
+                souhrnAutSpotreba[u.autoNazev].km += vysl.kmInterval;
+
+                if (!tankovaniAutaChronologicky[u.autoNazev]) tankovaniAutaChronologicky[u.autoNazev] = [];
+                tankovaniAutaChronologicky[u.autoNazev].push({
+                    den: ziskejKlicData(u.datum),
+                    l: parseFloat(u.fuelLitry),
+                    km: vysl.kmInterval
+                });
+            }
         });
 
+        // 2. SROVNÁNÍ REÁLNÉ PRŮMĚRNÉ SPOTŘEBY VOZIDEL VEDLE SEBE
+        znicGraf('consumptionBar');
+        const autaSeSpotrebou = seznamAut.map(auto => {
+            const s = souhrnAutSpotreba[auto];
+            const val = (s && s.km > 0) ? Math.round((s.l / s.km) * 100 * 100) / 100 : 0;
+            return { auto, val, km: s ? s.km : 0, l: s ? s.l : 0 };
+        });
+
+        const barColorsSpotreba = autaSeSpotrebou.map(item => {
+            if (item.val === 0) return '#cbd5e1';
+            if (item.val <= 6.5) return '#16a34a';
+            if (item.val <= 8.0) return '#f59e0b';
+            return '#dc2626';
+        });
+
+        const elConsBar = document.getElementById('chartConsumptionBar');
+        if (elConsBar) {
+            activeCharts['consumptionBar'] = new Chart(elConsBar.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: autaSeSpotrebou.map(i => i.auto),
+                    datasets: [{
+                        label: 'Reálný průměr za období (l / 100 km)',
+                        data: autaSeSpotrebou.map(i => i.val),
+                        backgroundColor: barColorsSpotreba,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const info = autaSeSpotrebou[ctx.dataIndex];
+                                    if (!info || info.val === 0) return 'Žádné validní tankování v období';
+                                    return `Ø ${info.val} l/100 km (${info.l.toFixed(1)} l na ${info.km} km)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'l / 100 km' } }
+                    }
+                }
+            });
+        }
+
+        // 3. TREND SPOTŘEBY V ČASE (KLOUZAVÝ PRŮMĚR POSLEDNÍCH 3 TANKOVÁNÍ)
+        znicGraf('consumption');
+        const vyhlazenaSpotrebaDne = {};
+        Object.keys(tankovaniAutaChronologicky).forEach(auto => {
+            const zaznamy = tankovaniAutaChronologicky[auto];
+            vyhlazenaSpotrebaDne[auto] = {};
+            for (let i = 0; i < zaznamy.length; i++) {
+                let sumL = 0, sumKm = 0;
+                for (let j = Math.max(0, i - 2); j <= i; j++) {
+                    sumL += zaznamy[j].l;
+                    sumKm += zaznamy[j].km;
+                }
+                if (sumKm > 0) {
+                    vyhlazenaSpotrebaDne[auto][zaznamy[i].den] = Math.round((sumL / sumKm) * 100 * 100) / 100;
+                }
+            }
+        });
+
+        const datasetsSpotreba = seznamAut
+            .filter(auto => vybraneAuto !== 'CELA_FIRMA' || (souhrnAutSpotreba[auto] && souhrnAutSpotreba[auto].km > 0))
+            .map((auto, index) => {
+                const dataAuta = serazeneDny.map(klic => (vyhlazenaSpotrebaDne[auto] && vyhlazenaSpotrebaDne[auto][klic]) ? vyhlazenaSpotrebaDne[auto][klic] : null);
+                const prumerText = (souhrnAutSpotreba[auto] && souhrnAutSpotreba[auto].km > 0)
+                    ? ` (Ø ${((souhrnAutSpotreba[auto].l / souhrnAutSpotreba[auto].km) * 100).toFixed(2)} l)`
+                    : '';
+                return {
+                    label: auto + prumerText,
+                    data: dataAuta,
+                    borderColor: barvyAut[index % barvyAut.length],
+                    backgroundColor: barvyAut[index % barvyAut.length],
+                    borderWidth: 2.5,
+                    pointRadius: 3.5,
+                    tension: 0.35,
+                    fill: false,
+                    spanGaps: true
+                };
+            });
+
+        const elCons = document.getElementById('chartConsumption');
+        if (elCons) {
+            activeCharts['consumption'] = new Chart(elCons.getContext('2d'), {
+                type: 'line',
+                data: { labels: labelsDny, datasets: datasetsSpotreba },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { suggestedMin: 4, suggestedMax: 10, title: { display: true, text: 'l / 100 km (klouzavý Ø)' } }
+                    }
+                }
+            });
+        }
+
+        // 4. FINANČNÍ BILANCE
         znicGraf('financials');
         let finData = {};
         serazeneDny.forEach(k => finData[k] = { trzba: 0, odevzdano: 0, naklady: 0 });
@@ -3025,7 +3659,9 @@
         uzaverky.forEach(u => {
             const klic = ziskejKlicData(u.datum);
             if(finData[klic]) {
-                let cisteKm = Math.max(0, (parseInt(u.ujetoCelkem)||0) - (parseInt(u.odpocetKm)||0));
+                let ujeto = parseInt(u.ujetoCelkem) || 0;
+                if (ujeto === 0 && (parseInt(u.kmCil) || 0) > (parseInt(u.kmStart) || 0)) ujeto = parseInt(u.kmCil) - parseInt(u.kmStart);
+                let cisteKm = Math.max(0, ujeto - (parseInt(u.odpocetKm)||0));
                 let trzba = parseInt(u.trzbaBrutto)||0;
                 if(trzba === 0 && cisteKm > 0) trzba = cisteKm * SAZBA;
                 
@@ -3039,67 +3675,120 @@
             if(finData[o.datum]) finData[o.datum].naklady += parseInt(o.cena) || 0;
         });
 
-        activeCharts['financials'] = new Chart(document.getElementById('chartFinancials').getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: labelsDny,
-                datasets: [
-                    { label: 'Hrubá tržba (Kč)', data: serazeneDny.map(k => finData[k].trzba), backgroundColor: '#3b82f6' },
-                    { label: 'Odevzdáno - Zisk (Kč)', data: serazeneDny.map(k => finData[k].odevzdano), backgroundColor: '#22c55e' },
-                    { label: 'Náklady - Uzávěrka+Servis (Kč)', data: serazeneDny.map(k => finData[k]?.naklady || 0), backgroundColor: '#ef4444' }
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
+        const elFin = document.getElementById('chartFinancials');
+        if (elFin) {
+            activeCharts['financials'] = new Chart(elFin.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labelsDny,
+                    datasets: [
+                        { label: 'Hrubá tržba (Kč)', data: serazeneDny.map(k => finData[k].trzba), backgroundColor: '#3b82f6' },
+                        { label: 'Odevzdáno - Zisk (Kč)', data: serazeneDny.map(k => finData[k].odevzdano), backgroundColor: '#22c55e' },
+                        { label: 'Náklady - Uzávěrka+Servis (Kč)', data: serazeneDny.map(k => finData[k]?.naklady || 0), backgroundColor: '#ef4444' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
 
+        // 5. NÁJEZD VOZIDEL
         znicGraf('mileage');
         let najezdData = {};
+        let celkemKmAuta = {};
         uzaverky.forEach(u => {
-            if(u.autoNazev && u.ujetoCelkem) {
+            let ujeto = parseInt(u.ujetoCelkem) || 0;
+            if (ujeto === 0 && (parseInt(u.kmCil) || 0) > (parseInt(u.kmStart) || 0)) ujeto = parseInt(u.kmCil) - parseInt(u.kmStart);
+            if(u.autoNazev && ujeto > 0) {
                 const klic = ziskejKlicData(u.datum);
                 if(!najezdData[klic]) najezdData[klic] = {};
-                najezdData[klic][u.autoNazev] = (najezdData[klic][u.autoNazev] || 0) + (parseInt(u.ujetoCelkem) || 0);
+                najezdData[klic][u.autoNazev] = (najezdData[klic][u.autoNazev] || 0) + ujeto;
+                celkemKmAuta[u.autoNazev] = (celkemKmAuta[u.autoNazev] || 0) + ujeto;
             }
         });
 
-        const datasetsNajezd = seznamAut.map((auto, index) => {
-            return {
-                label: `${auto} (km)`,
+        const datasetsNajezd = seznamAut
+            .filter(auto => vybraneAuto !== 'CELA_FIRMA' || (celkemKmAuta[auto] > 0))
+            .map((auto, index) => ({
+                label: `${auto} (${(celkemKmAuta[auto] || 0).toLocaleString('cs-CZ')} km)`,
                 data: serazeneDny.map(klic => (najezdData[klic] && najezdData[klic][auto]) ? najezdData[klic][auto] : 0),
                 borderColor: barvyAut[index % barvyAut.length],
                 backgroundColor: 'transparent',
                 borderWidth: 2,
-                tension: 0.1,
-                pointRadius: 4
-            };
+                tension: 0.2,
+                pointRadius: 3
+            }));
+
+        const elMil = document.getElementById('chartMileage');
+        if (elMil) {
+            activeCharts['mileage'] = new Chart(elMil.getContext('2d'), {
+                type: 'line',
+                data: { labels: labelsDny, datasets: datasetsNajezd },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        // 6. VÝVOJ CENY PALIVA
+        znicGraf('fuelPrice');
+        let dataNafta = {};
+        uzaverky.forEach(u => {
+            const l = parseFloat(u.fuelLitry) || 0;
+            const c = parseFloat(u.fuelCena) || 0;
+            if (l > 0 && c > 0) {
+                const jednotkova = c / l;
+                if (jednotkova >= 20 && jednotkova <= 65) {
+                    const klic = ziskejKlicData(u.datum);
+                    if(!dataNafta[klic]) dataNafta[klic] = { sumaCen:0, sumaLitru:0 };
+                    dataNafta[klic].sumaCen += c;
+                    dataNafta[klic].sumaLitru += l;
+                }
+            }
+        });
+        const fuelValues = serazeneDny.map(klic => {
+            if(!dataNafta[klic] || dataNafta[klic].sumaLitru === 0) return null;
+            return Math.round((dataNafta[klic].sumaCen / dataNafta[klic].sumaLitru) * 100) / 100;
         });
 
-        activeCharts['mileage'] = new Chart(document.getElementById('chartMileage').getContext('2d'), {
-            type: 'line',
-            data: { labels: labelsDny, datasets: datasetsNajezd },
-            options: { responsive: true, maintainAspectRatio: false }
-        });
+        const elFuel = document.getElementById('chartFuelPrice');
+        if (elFuel) {
+            activeCharts['fuelPrice'] = new Chart(elFuel.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labelsDny,
+                    datasets: [{
+                        label: 'Průměrná cena tankování (Kč/l)',
+                        data: fuelValues,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        tension: 0.3,
+                        fill: true,
+                        spanGaps: true
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
     }
-function kopirovatAotevritVin(event) {
-    const vinInput = document.getElementById('cardVin');
-    const vin = vinInput.value.trim();
 
-    if (!vin) {
-        alert("Nejprve zadejte nebo uložte VIN kód.");
-        vinInput.focus();
-        if (event) event.preventDefault(); 
-        return false; 
+    function kopirovatAotevritVin(event) {
+        const vinInput = document.getElementById('cardVin');
+        const vin = vinInput.value.trim();
+
+        if (!vin) {
+            alert("Nejprve zadejte nebo uložte VIN kód.");
+            vinInput.focus();
+            if (event) event.preventDefault(); 
+            return false; 
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(vin);
+        } else {
+            kopirovatPostaru(vin);
+        }
+        return true;
     }
-
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(vin);
-    } else {
-        vinInput.select();
-        document.execCommand('copy');
-    }
-
-    return true;
-}
 
     function kopirovatAotevritRz(event) {
         const auto = auta.find(a => a.id === aktivniKartaAutoId);
@@ -3108,7 +3797,6 @@ function kopirovatAotevritVin(event) {
             const vin = document.getElementById('cardVin'); 
             text = vin ? vin.value.trim() : ""; 
         }
-        
         if (text) {
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(text);
@@ -3116,7 +3804,6 @@ function kopirovatAotevritVin(event) {
                 kopirovatPostaru(text);
             }
         }
-        
         window.open("https://ic.ckp.cz/ICwww/servlet?_page=searchSPZ&lngID=1", "_blank");
         if (event) event.preventDefault();
         return false;
