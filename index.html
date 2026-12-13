@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Green Taxi">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Green Taxi Domažlice - Uzávěrky v6.4.1</title>
+    <title>Green Taxi Domažlice - Uzávěrky v6.4.2</title>
     <style>
         :root {
             --primary-color: #2e7d32; 
@@ -586,11 +586,14 @@
             display: flex;
             flex-direction: column;
         }
-        .mech-row-pending {
+        .mech-row-servis-pending {
             background-color: #fef9c3 !important;
         }
-        .mech-row-settled {
-            background-color: #dcfce7 !important;
+        .mech-row-servis-settled {
+            background-color: #fef08a !important;
+        }
+        .mech-row-admin {
+            background-color: #ffffff !important;
         }
         .btn-settle-pending {
             background: #f59e0b;
@@ -1043,8 +1046,8 @@
             <div>
                 <span class="filter-label">Zdroj zápisu</span>
                 <select id="mechFilterZdroj" onchange="vykreslitPokladnuMechanika()">
-                    <option value="servis">Pouze zapsané SERVISEM</option>
-                    <option value="vse">Servis + Admin</option>
+                    <option value="servis">Pouze zapsané SERVISEM (mechanik)</option>
+                    <option value="vse">Servis (žluté) + Admin (bílé)</option>
                 </select>
             </div>
             <div>
@@ -2343,7 +2346,8 @@
 
         vsechnyKartyDataStav.forEach(n => {
             const autor = n.autor || 'admin';
-            if (filterZdroj === 'servis' && autor !== 'servis') return;
+            // Do záloh mechanika se započítávají výhradně opravy zapsané mechanikem (autor === 'servis')
+            if (autor !== 'servis') return;
             if (filterOd && (n.datum || "") < filterOd) return;
             if (filterDo && (n.datum || "") > filterDo) return;
             if (filterAuto && String(n.autoId) !== String(filterAuto)) return;
@@ -2395,8 +2399,10 @@
                 if (filterOd && (n.datum || "") < filterOd) return false;
                 if (filterDo && (n.datum || "") > filterDo) return false;
                 if (filterAuto && String(n.autoId) !== String(filterAuto)) return false;
-                if (filterStav === 'cekajici' && n.vyuctovanoMechanik === true) return false;
-                if (filterStav === 'odectene' && n.vyuctovanoMechanik !== true) return false;
+                if (autor === 'servis') {
+                    if (filterStav === 'cekajici' && n.vyuctovanoMechanik === true) return false;
+                    if (filterStav === 'odectene' && n.vyuctovanoMechanik !== true) return false;
+                }
                 return true;
             })
             .sort((a, b) => {
@@ -2409,19 +2415,31 @@
         } else {
             spentBody.innerHTML = filtrovaneOpravy.map(n => {
                 const cena = parseInt(n.cena) || 0;
-                const jeOdecteno = n.vyuctovanoMechanik === true;
-                const trClass = jeOdecteno ? 'mech-row-settled' : 'mech-row-pending';
+                const autor = n.autor || 'admin';
+                const jeOdMechanika = (autor === 'servis');
+                const jeOdecteno = jeOdMechanika && (n.vyuctovanoMechanik === true);
+
+                let trClass = 'mech-row-admin';
+                if (jeOdMechanika) {
+                    trClass = jeOdecteno ? 'mech-row-servis-settled' : 'mech-row-servis-pending';
+                }
+
                 const kmText = n.km ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">🛣️ ${parseInt(n.km).toLocaleString('cs-CZ')} km</div>` : '';
                 const spzBadge = n.autoSpz ? `<span class="car-mini-badge">${n.autoSpz}</span>` : '';
 
-                const akceHtml = jeOdecteno
-                    ? `<div class="badge-settled-locked" title="Trvale odečteno a uzamčeno">
+                let akceHtml = '';
+                if (!jeOdMechanika) {
+                    akceHtml = `<span style="display:inline-block; font-size:11px; color:#64748b; background:#f8fafc; border:1px solid #cbd5e1; padding:3px 7px; border-radius:6px;" title="Záznam zadal admin – neodečítá se ze záloh mechanika">Zápis Admin</span>`;
+                } else if (jeOdecteno) {
+                    akceHtml = `<div class="badge-settled-locked" title="Trvale odečteno ze záloh mechanika">
                            <span>✔️ Odečteno</span>
                            ${n.vyuctovanoDatum ? `<small style="font-weight:600; color:#64748b; font-size:10px;">${n.vyuctovanoDatum}</small>` : ''}
-                       </div>`
-                    : `<button type="button" class="btn-settle-pending" onclick="odskrtnoutOpravuMechanika('${n.cardDocId}', '${n.id}', this)" title="Kliknutím trvale odečtete ze zálohy / započítáte do bilance">
+                       </div>`;
+                } else {
+                    akceHtml = `<button type="button" class="btn-settle-pending" onclick="odskrtnoutOpravuMechanika('${n.cardDocId}', '${n.id}', this)" title="Kliknutím trvale odečtete ze zálohy mechanika">
                            ⏳ Odečíst
                        </button>`;
+                }
 
                 return `
                     <tr class="${trClass}">
