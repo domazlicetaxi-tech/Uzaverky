@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Green Taxi">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Green Taxi Domažlice - Uzávěrky v6.4.0</title>
+    <title>Green Taxi Domažlice - Uzávěrky v6.4.1</title>
     <style>
         :root {
             --primary-color: #2e7d32; 
@@ -330,7 +330,7 @@
             margin-top: 2px;
         }
 
-        #signOverlay, #detailOverlay, #zavadyOverlay { 
+        #signOverlay, #detailOverlay, #zavadyOverlay, #editRepairOverlay { 
             display: none; 
             position: fixed; 
             top: 0; 
@@ -433,6 +433,21 @@
             font-size: 12px; 
             font-weight: bold;
             width: auto;
+        }
+        .btn-edit-row {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            width: auto;
+            white-space: nowrap;
+        }
+        .btn-edit-row:hover {
+            background: #0369a1;
         }
         .btn-detail {
             background: #0284c7;
@@ -775,6 +790,23 @@
         .eco-bad { background: #fee2e2; color: #b91c1c; }
         .eco-good { background: #dcfce7; color: #15803d; }
         .eco-neutral { background: #f1f5f9; color: #475569; }
+        .autor-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 8px;
+            margin-left: 4px;
+            text-transform: uppercase;
+        }
+        .autor-servis {
+            background: #fde047;
+            color: #854d0e;
+        }
+        .autor-admin {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
     </style>
 </head>
 <body>
@@ -787,7 +819,7 @@
 
     <div id="sec-login" class="box active">
         <h3>Přihlášení řidiče</h3>
-        <input type="text" id="logUser" placeholder="Uživatelské jméno" autocomplete="username">
+        <input type="text" id="logUser" placeholder="Přihlašovací jméno" autocomplete="username">
         <input type="password" id="logPass" placeholder="Heslo" autocomplete="current-password" onkeydown="if(event.key==='Enter') prihlasit()">
         <div class="nav-buttons">
             <button id="btnPrihlasit" onclick="prihlasit()">PŘIHLÁSIT SE</button>
@@ -807,7 +839,8 @@
 
     <div id="sec-reg" class="box">
         <h3>Nový řidič</h3>
-        <input type="text" id="regUser" placeholder="Jméno řidiče">
+        <input type="text" id="regUser" placeholder="Přihlašovací jméno řidiče">
+        <input type="text" id="regFullName" placeholder="Celé jméno řidiče (nepovinné)">
         <input type="password" id="regPass" placeholder="Heslo">
         <div class="nav-buttons">
             <button onclick="vytvoritRidice()">VYTVOŘIT ÚČET</button>
@@ -1342,7 +1375,7 @@
                                 <th>Stav km</th>
                                 <th>Popis opravy</th>
                                 <th class="number-col">Cena</th>
-                                <th style="text-align: center;">Akce</th>
+                                <th style="text-align: center; min-width: 95px;">Akce</th>
                             </tr>
                         </thead>
                         <tbody id="cardRepairsBody"></tbody>
@@ -1388,7 +1421,8 @@
         <div style="background: #f8fafc; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border-light);">
             <h4 style="margin-top: 0; margin-bottom:10px; color: var(--primary-color); font-size:16px;">Přidat nového řidiče</h4>
             <div style="display: flex; flex-direction:column; gap: 8px;">
-                <input type="text" id="adminNewUser" placeholder="Jméno řidiče" style="margin:0; padding:10px;">
+                <input type="text" id="adminNewUser" placeholder="Přihlašovací jméno řidiče" style="margin:0; padding:10px;">
+                <input type="text" id="adminNewFullName" placeholder="Celé jméno řidiče (nepovinné)" style="margin:0; padding:10px;">
                 <input type="text" id="adminNewPass" placeholder="Heslo" style="margin:0; padding:10px;">
                 <button onclick="adminPridatRidice()" style="padding: 12px; font-size: 15px;">PŘIDAT ŘIDIČE</button>
             </div>
@@ -1397,9 +1431,10 @@
             <table class="bill-table">
                 <thead>
                     <tr class="section-title">
+                        <th>Přihlašovací jméno</th>
                         <th>Jméno řidiče</th>
                         <th>Heslo</th>
-                        <th>Akce</th>
+                        <th style="text-align:center;">Akce</th>
                     </tr>
                 </thead>
                 <tbody id="editDriversBody"></tbody>
@@ -1421,6 +1456,32 @@
         <div class="nav-buttons" style="margin-top: 8px;">
             <button id="btnFinalSave" onclick="finalniPodpisOdeslani(this)">POTVRDIT A ULOŽIT</button>
             <button id="btnCancelSave" class="secondary-btn" onclick="document.getElementById('signOverlay').style.display='none'">ZRUŠIT</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODÁLNÍ OKNO PRO ÚPRAVU ZÁZNAMU OPRAVY (ADMIN I SERVIS) -->
+<div id="editRepairOverlay" onclick="kliknutoMimoEditRepair(event)">
+    <div class="overlay-box" id="editRepairOverlayBox">
+        <h3 style="margin-top:0; margin-bottom:12px;">✏️ Upravit záznam opravy</h3>
+        <input type="hidden" id="editRepairId">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;" id="editRepairMetaInfo"></div>
+
+        <label style="margin-top:4px;">Datum:</label>
+        <input type="date" id="editRepairDate" style="margin:4px 0 12px 0; padding:10px;">
+
+        <label style="margin-top:4px;">Stav tachometru (km):</label>
+        <input type="number" id="editRepairKm" placeholder="km" style="margin:4px 0 12px 0; padding:10px;">
+
+        <label style="margin-top:4px;">Popis opravy / servisu:</label>
+        <input type="text" id="editRepairText" placeholder="Popis opravy" style="margin:4px 0 12px 0; padding:10px;">
+
+        <label style="margin-top:4px;">Cena (Kč):</label>
+        <input type="number" id="editRepairPrice" placeholder="0" style="margin:4px 0 14px 0; padding:10px;">
+
+        <div class="nav-buttons" style="margin-top:6px;">
+            <button type="button" id="btnSaveEditedRepair" onclick="ulozitUpravenyNakladKarty()">💾 ULOŽIT ÚPRAVU OPRAVY</button>
+            <button type="button" class="secondary-btn" onclick="zavritEditRepairModal()">ZRUŠIT</button>
         </div>
     </div>
 </div>
@@ -1516,6 +1577,7 @@
     let SERVIS_HESLO = "servis123"; 
     let jeServisak = false; 
 
+    // Struktura: ridici[login] = { heslo: "...", jmeno: "..." } (zpětně kompatibilní i se stringem)
     let ridici = {};
     let databaze = [];
     let logyDatabaze = [];
@@ -1535,6 +1597,7 @@
 
     let auta = [...defaultAuta];
     let prihlasenyUzivatel = "";
+    let prihlasenyRidicJmeno = "";
     let vybraneAuto = null;
     let docasneVypocty = {}; 
 
@@ -1548,6 +1611,31 @@
 
     // Data pro pokladnu / záložníček mechanika
     let platbyMechanikovi = [];
+
+    // Pomocné funkce pro práci s účty řidičů (login + celé jméno + heslo)
+    function ziskejInfoRidice(loginKey) {
+        const entry = ridici[loginKey];
+        if (entry && typeof entry === 'object') {
+            return {
+                login: loginKey,
+                heslo: String(entry.heslo ?? ''),
+                jmeno: String(entry.jmeno ?? loginKey).trim() || loginKey
+            };
+        }
+        return {
+            login: loginKey,
+            heslo: String(entry ?? ''),
+            jmeno: loginKey
+        };
+    }
+
+    function formatZobrazeniRidice(loginKey) {
+        const info = ziskejInfoRidice(loginKey);
+        if (info.jmeno && info.jmeno !== info.login) {
+            return `${info.jmeno} (${info.login})`;
+        }
+        return info.login;
+    }
 
     function aktualizujIndikatorPripojeni(zCache) {
         if (ridiciNacteni && autaNactena) {
@@ -1731,7 +1819,7 @@
 
                         if (!statistikaRidice[jmeno]) {
                             statistikaRidice[jmeno] = {
-                                jmeno,
+                                jmeno: formatZobrazeniRidice(jmeno),
                                 km: 0,
                                 litry: 0,
                                 ocekavaneLitry: 0,
@@ -2153,7 +2241,7 @@
             return;
         }
         if (polozka.vyuctovanoMechanik === true) {
-            return; // Již odškrtnuto - nelze vrátit
+            return;
         }
 
         const cena = parseInt(polozka.cena) || 0;
@@ -2192,7 +2280,6 @@
 
             await docRef.update({ naklady: seznamNakladu });
 
-            // Aktualizace lokálního stavu bez nutnosti znovu stahovat celou DB
             polozka.vyuctovanoMechanik = true;
             polozka.vyuctovanoDatum = dnesText;
 
@@ -2243,7 +2330,6 @@
         const filterStav = document.getElementById('mechFilterStav') ? document.getElementById('mechFilterStav').value : "vse";
         const filterZdroj = document.getElementById('mechFilterZdroj') ? document.getElementById('mechFilterZdroj').value : "servis";
 
-        // CELKOVÉ SOUČTY PRO SPODNÍ BILANCI (ze všech záznamů vybraného zdroje bez ohledu na pohledový filtr stavu/auta, pokud není omezeno datem)
         let globalVyplaceno = 0;
         platbyMechanikovi.forEach(p => {
             if (filterOd && (p.datum || "") < filterOd) return;
@@ -2271,7 +2357,6 @@
             }
         });
 
-        // 1. VYKRESLENÍ LEVÉ TABULKY (Vyplacené peníze / zálohy)
         const filtrovanePlatby = platbyMechanikovi
             .filter(p => {
                 if (filterOd && (p.datum || "") < filterOd) return false;
@@ -2303,7 +2388,6 @@
             }).join('');
         }
 
-        // 2. VYKRESLENÍ PRAVÉ TABULKY (Práce a díly z karet vozidel s tlačítkem pro nevratné odškrtnutí)
         const filtrovaneOpravy = vsechnyKartyDataStav
             .filter(n => {
                 const autor = n.autor || 'admin';
@@ -2316,7 +2400,6 @@
                 return true;
             })
             .sort((a, b) => {
-                // Nevyřízené (čekající) můžeme řadit chronologicky podle data shora dolů
                 const cmp = (b.datum || "").localeCompare(a.datum || "");
                 return cmp !== 0 ? cmp : ((b.id || 0) - (a.id || 0));
             });
@@ -2360,7 +2443,6 @@
             }).join('');
         }
 
-        // 3. AKTUALIZACE SOUČTŮ A SPODNÍ BILANCE (POUZE ODŠKRTNUTÉ POLOŽKY OVLIVŇUJÍ ZŮSTATEK!)
         document.getElementById('mechTotalPaid').innerText = `+${globalVyplaceno.toLocaleString('cs-CZ')} Kč`;
         document.getElementById('mechTotalSpentSettled').innerText = `-${globalOdecteno.toLocaleString('cs-CZ')} Kč`;
         document.getElementById('mechTotalSpentPending').innerText = `${globalCekajici.toLocaleString('cs-CZ')} Kč (${pocetCekajicich}×)`;
@@ -2485,6 +2567,7 @@
 
         if (u.toLowerCase() === "admin" && overitHesloAdmina(p)) {
             prihlasenyUzivatel = "admin";
+            prihlasenyRidicJmeno = "admin";
             jeServisak = false;
             document.getElementById('logUser').value = "";
             document.getElementById('logPass').value = "";
@@ -2509,26 +2592,31 @@
 
         let found = false;
         let loggedInUser = "";
+        let loggedInName = "";
         
         for (let key in ridici) {
-            if (key.toLowerCase() === u.toLowerCase() && String(ridici[key]) === p) {
+            if (key === 'admin') continue;
+            const info = ziskejInfoRidice(key);
+            if (key.toLowerCase() === u.toLowerCase() && info.heslo === p) {
                 found = true;
                 loggedInUser = key;
+                loggedInName = info.jmeno;
                 break;
             }
         }
 
         if (found) {
             prihlasenyUzivatel = loggedInUser;
+            prihlasenyRidicJmeno = loggedInName;
             jeServisak = false;
             document.getElementById('logUser').value = "";
             document.getElementById('logPass').value = "";
             if (document.getElementById('welcomeUserEnter')) {
-                document.getElementById('welcomeUserEnter').innerText = "👤 Přihlášen: " + prihlasenyUzivatel;
+                document.getElementById('welcomeUserEnter').innerText = "👤 Přihlášen: " + formatZobrazeniRidice(prihlasenyUzivatel);
             }
             prepnout('sec-enter');
         } else {
-            alert("Neplatné jméno nebo heslo!");
+            alert("Neplatné přihlašovací jméno nebo heslo!");
         }
     }
 
@@ -2537,7 +2625,7 @@
         btn.disabled = true;
         btn.innerText = "⏳ Vstupuji...";
 
-        document.getElementById('welcomeUser').innerText = "👤 " + prihlasenyUzivatel;
+        document.getElementById('welcomeUser').innerText = "👤 " + formatZobrazeniRidice(prihlasenyUzivatel);
         prepnout('sec-fleet');
         vykreslitAuta();
         btn.disabled = false;
@@ -2547,6 +2635,7 @@
             if (lat && lng) posledniZnamaPoloha = { lat, lng, cas: Date.now() };
             db.collection("logy_prihlaseni").add({
                 ridic: prihlasenyUzivatel,
+                ridicJmeno: prihlasenyRidicJmeno || prihlasenyUzivatel,
                 datum: new Date().toLocaleString("cs-CZ"),
                 timestamp: Date.now(),
                 gpsLat: lat,
@@ -2569,6 +2658,7 @@
 
     function dokoncitAodhlasit() {
         prihlasenyUzivatel = "";
+        prihlasenyRidicJmeno = "";
         vybraneAuto = null;
         docasneVypocty = {};
         prepnout('sec-login');
@@ -2576,6 +2666,7 @@
 
     function odhlasit() { 
         prihlasenyUzivatel = "";
+        prihlasenyRidicJmeno = "";
         jeServisak = false;
         vybraneAuto = null;
         const btnOdhlasitServis = document.getElementById('btnOdhlasitServis');
@@ -2662,18 +2753,27 @@
 
     function vytvoritRidice() {
         const u = document.getElementById('regUser').value.trim();
+        const fullName = document.getElementById('regFullName').value.trim();
         const p = document.getElementById('regPass').value.trim();
         if(u && p) { 
-            ridici[u] = p; 
+            if (ridici[u] !== undefined) {
+                alert(`Přihlašovací jméno "${u}" již existuje! Zvolte jiné.`);
+                return;
+            }
+            ridici[u] = {
+                heslo: p,
+                jmeno: fullName || u
+            }; 
             db.collection("nastaveni").doc("ridici").set(ridici).then(() => {
                 try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
-                alert(`Řidič "${u}" byl úspěšně vytvořen.`);
+                alert(`Řidič "${formatZobrazeniRidice(u)}" byl úspěšně vytvořen.`);
                 document.getElementById('regUser').value = "";
+                document.getElementById('regFullName').value = "";
                 document.getElementById('regPass').value = "";
                 aktualizujIndikatorPripojeni(false);
                 prepnout('sec-login'); 
             }).catch(err => alert("Chyba při ukládání do Firebase: " + err));
-        } else alert("Musíte vyplnit jméno i heslo!");
+        } else alert("Musíte vyplnit přihlašovací jméno i heslo!");
     }
 
     function prejitNaTankovani() {
@@ -2757,6 +2857,7 @@
             id: Date.now(),
             datum: new Date().toLocaleString("cs-CZ"),
             ridic: prihlasenyUzivatel,
+            ridicJmeno: prihlasenyRidicJmeno || prihlasenyUzivatel,
             autoId: vybraneAuto.id,
             autoNazev: vybraneAuto.nazev,
             autoSpz: vybraneAuto.spz,
@@ -2827,8 +2928,9 @@
         const pass = document.getElementById('signPass').value;
         const note = document.getElementById('saveProgressNote');
         const cancelBtn = document.getElementById('btnCancelSave');
+        const infoUzivatele = ziskejInfoRidice(prihlasenyUzivatel);
         
-        if (!((String(ridici[prihlasenyUzivatel]) === pass) || (prihlasenyUzivatel === "admin" && overitHesloAdmina(pass)))) {
+        if (!((infoUzivatele.heslo === pass) || (prihlasenyUzivatel === "admin" && overitHesloAdmina(pass)))) {
             alert("Nesprávné heslo! Identita nebyla potvrzena.");
             return;
         }
@@ -2888,7 +2990,7 @@
             if (btnElement) { btnElement.disabled = false; btnElement.innerText = "POTVRDIT A ULOŽIT"; }
 
             document.getElementById('successSummaryBox').innerHTML = `
-                <div><span>👤 Řidič:</span><strong>${docasneVypocty.ridic}</strong></div>
+                <div><span>👤 Řidič:</span><strong>${formatZobrazeniRidice(docasneVypocty.ridic)}</strong></div>
                 <div><span>🚗 Vozidlo:</span><strong>${docasneVypocty.autoNazev} (${docasneVypocty.autoSpz})</strong></div>
                 <div><span>⏱️ Čas uložení:</span><strong>${docasneVypocty.datum}</strong></div>
                 <div><span>🛣️ Nový stav km:</span><strong>${docasneVypocty.kmCil} km (+${docasneVypocty.ujetoCelkem} km)</strong></div>
@@ -2920,7 +3022,7 @@
         let uniqueDrivers = [...new Set([...Object.keys(ridici).filter(r => r !== 'admin'), ...databaze.map(d => d.ridic)].filter(Boolean))];
 
         uniqueCars.forEach(c => carOpts += `<option value="${c}">${c}</option>`);
-        uniqueDrivers.forEach(d => drvOpts += `<option value="${d}">${d}</option>`);
+        uniqueDrivers.forEach(d => drvOpts += `<option value="${d}">${formatZobrazeniRidice(d)}</option>`);
 
         carSel.innerHTML = carOpts;
         drvSel.innerHTML = drvOpts;
@@ -2952,6 +3054,13 @@
         const overlayBox = document.getElementById('zavadyOverlayBox');
         if (!overlayBox.contains(event.target)) {
             document.getElementById('zavadyOverlay').style.display = 'none';
+        }
+    }
+
+    function kliknutoMimoEditRepair(event) {
+        const overlayBox = document.getElementById('editRepairOverlayBox');
+        if (overlayBox && !overlayBox.contains(event.target)) {
+            zavritEditRepairModal();
         }
     }
 
@@ -3006,7 +3115,7 @@
                 datumElement = `${parts[0].trim()}<br><span style="font-size:11px; color:var(--text-muted); display:block; margin-top:2px;">${parts[1].trim()}</span>`;
             }
 
-            const ridic = d.ridic || "Neznámý";
+            const ridic = formatZobrazeniRidice(d.ridic || "Neznámý");
             const autoNazev = d.autoNazev || "Auto";
             const autoSpz = d.autoSpz || "-";
             const obalka = d.obalka || "-";
@@ -3087,7 +3196,7 @@
         if(!item) return;
 
         const datum = item.datum || "Neznámé datum";
-        const ridic = item.ridic || "Neznámý řidič";
+        const ridic = formatZobrazeniRidice(item.ridic || "Neznámý řidič");
         const autoNazev = item.autoNazev || "Neznámé auto";
         const autoSpz = item.autoSpz || "-";
         const obalka = item.obalka || "-";
@@ -3316,7 +3425,7 @@
                 html += `
                     <tr style="${trBg}">
                         <td class="nowrap">${zobrazitDatum}</td>
-                        <td><strong>${z.ridic || "Neznámý"}</strong></td>
+                        <td><strong>${formatZobrazeniRidice(z.ridic || "Neznámý")}</strong></td>
                         <td style="white-space: pre-wrap;">${z.zavada}</td>
                         <td style="text-align:center; vertical-align: middle;">${akceBtn}</td>
                     </tr>
@@ -3388,25 +3497,114 @@
             }
 
             const trClass = zapsal === 'servis' ? 'class="servisni-radek"' : '';
-            // V kartě auta neukazujeme mechanikovi interní stav zúčtování, pouze adminovi drobnou fajfku
+            const autorBadge = !jeServisak
+                ? `<span class="autor-badge ${zapsal === 'servis' ? 'autor-servis' : 'autor-admin'}">${zapsal === 'servis' ? 'servis' : 'admin'}</span>`
+                : '';
             const adminSettleTag = (!jeServisak && n.vyuctovanoMechanik)
                 ? ` <span title="Odečteno v účtu mechanika" style="color:#15803d; font-weight:bold;">✔️</span>`
                 : '';
+
+            let akceHtml = '';
+            if (jeServisak) {
+                akceHtml = '';
+            } else {
+                akceHtml = `
+                    <div style="display:flex; gap:4px; justify-content:center; align-items:center;">
+                        <button type="button" class="btn-edit-row" onclick="otevritEditaciNakladuKarty(${n.id})" title="Upravit záznam opravy">✏️ Upravit</button>
+                        <button type="button" class="btn-delete" style="padding:4px 7px; font-size:11px;" onclick="smazatNakladKarty(${n.id})" title="Smazat záznam opravy">❌</button>
+                    </div>
+                `;
+            }
 
             html += `
                 <tr ${trClass}>
                     <td class="nowrap">${zobrazitDatum}</td>
                     <td class="number-col">${n.km ? n.km + ' km' : '-'}</td>
-                    <td>${n.popis}${adminSettleTag}</td>
+                    <td>${n.popis}${autorBadge}${adminSettleTag}</td>
                     <td class="number-col minus">-${n.cena} Kč</td>
-                    <td style="text-align:center;">
-                        ${jeServisak ? '' : `<button class="btn-delete" style="padding:3px 6px; font-size:11px;" onclick="smazatNakladKarty(${n.id})">❌</button>`}
-                    </td>
+                    <td style="text-align:center;">${akceHtml}</td>
                 </tr>
             `;
         });
         tbody.innerHTML = html;
         document.getElementById('cardRepairsTotal').innerText = `-${celkem} Kč`;
+    }
+
+    function otevritEditaciNakladuKarty(nakladId) {
+        if (jeServisak) {
+            alert("Úprava záznamů oprav je dostupná administrátorovi.");
+            return;
+        }
+        const polozka = aktivniKartaData.naklady.find(n => String(n.id) === String(nakladId));
+        if (!polozka) {
+            alert("Záznam opravy nebyl nalezen.");
+            return;
+        }
+
+        const autorLabel = (polozka.autor || 'admin') === 'servis' ? 'Zadal: SERVIS (mechanik)' : 'Zadal: ADMINISTRÁTOR';
+        const settledInfo = polozka.vyuctovanoMechanik ? ' • Již odečteno v účtu mechanika' : '';
+
+        document.getElementById('editRepairId').value = polozka.id;
+        document.getElementById('editRepairMetaInfo').innerText = `${autorLabel}${settledInfo}`;
+        document.getElementById('editRepairDate').value = polozka.datum || "";
+        document.getElementById('editRepairKm').value = polozka.km || "";
+        document.getElementById('editRepairText').value = polozka.popis || "";
+        document.getElementById('editRepairPrice').value = polozka.cena || 0;
+
+        document.getElementById('editRepairOverlay').style.display = 'block';
+        setTimeout(() => document.getElementById('editRepairText').focus(), 80);
+    }
+
+    function zavritEditRepairModal() {
+        document.getElementById('editRepairOverlay').style.display = 'none';
+    }
+
+    async function ulozitUpravenyNakladKarty() {
+        if (jeServisak) return;
+
+        const nakladId = document.getElementById('editRepairId').value;
+        const dat = document.getElementById('editRepairDate').value;
+        const km = parseInt(document.getElementById('editRepairKm').value) || 0;
+        const txt = document.getElementById('editRepairText').value.trim();
+        const pri = parseInt(document.getElementById('editRepairPrice').value) || 0;
+        const btn = document.getElementById('btnSaveEditedRepair');
+
+        if (!dat || !txt || pri <= 0) {
+            alert("Chyba: Musíte vyplnit datum, popis opravy i cenu vyšší než 0 Kč!");
+            return;
+        }
+
+        const idx = aktivniKartaData.naklady.findIndex(n => String(n.id) === String(nakladId));
+        if (idx === -1) {
+            alert("Záznam opravy nebyl nalezen.");
+            return;
+        }
+
+        const puvodni = aktivniKartaData.naklady[idx];
+        const aktualizovany = {
+            ...puvodni,
+            datum: dat,
+            km: km,
+            popis: txt,
+            cena: pri,
+            autor: puvodni.autor || 'admin',
+            upravenoAdminemDatum: new Date().toLocaleDateString("cs-CZ")
+        };
+
+        aktivniKartaData.naklady[idx] = aktualizovany;
+
+        try {
+            if (btn) { btn.disabled = true; btn.innerText = "⏳ UKLÁDÁM..."; }
+            await db.collection("karty_vozidel").doc(aktivniKartaAutoId.toString()).set(aktivniKartaData);
+            kartyStazenyProStatistiky = false;
+            zavritEditRepairModal();
+            vykreslitNakladyKarty();
+            alert("Záznam opravy byl úspěšně upraven.");
+        } catch (err) {
+            alert("Chyba při ukládání úpravy opravy: " + err);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = "💾 ULOŽIT ÚPRAVU OPRAVY"; }
+        }
     }
 
     function vynulovatFiltrOprav() {
@@ -3497,12 +3695,15 @@
         let html = "";
         Object.keys(ridici).forEach(r => {
             if(r === 'admin') return; 
+            const info = ziskejInfoRidice(r);
             const safeKey = r.replace(/'/g, "\\'");
+            const safeAttr = r.replace(/"/g, "&quot;");
             html += `
                 <tr>
-                    <td><strong>${r}</strong></td>
-                    <td><input type="text" class="edit-car-input" data-driver="${r}" value="${ridici[r]}"></td>
-                    <td><button class="btn-delete" onclick="adminSmazatRidice('${safeKey}')">SMAZAT</button></td>
+                    <td><input type="text" class="edit-car-input" data-driver-login-old="${safeAttr}" value="${info.login.replace(/"/g, "&quot;")}" style="font-weight:bold;"></td>
+                    <td><input type="text" class="edit-car-input" data-driver-name="${safeAttr}" value="${info.jmeno.replace(/"/g, "&quot;")}" placeholder="Jméno řidiče"></td>
+                    <td><input type="text" class="edit-car-input" data-driver-pass="${safeAttr}" value="${info.heslo.replace(/"/g, "&quot;")}" placeholder="Heslo"></td>
+                    <td style="text-align:center;"><button class="btn-delete" onclick="adminSmazatRidice('${safeKey}')">SMAZAT</button></td>
                 </tr>
             `;
         });
@@ -3511,37 +3712,89 @@
 
     function adminPridatRidice() {
         const u = document.getElementById('adminNewUser').value.trim();
+        const fullName = document.getElementById('adminNewFullName').value.trim();
         const p = document.getElementById('adminNewPass').value.trim();
         if(u && p) {
-            ridici[u] = p;
+            if (ridici[u] !== undefined) {
+                alert(`Přihlašovací jméno "${u}" již existuje!`);
+                return;
+            }
+            ridici[u] = {
+                heslo: p,
+                jmeno: fullName || u
+            };
             db.collection("nastaveni").doc("ridici").set(ridici).then(() => {
                 try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
                 document.getElementById('adminNewUser').value = "";
+                document.getElementById('adminNewFullName').value = "";
                 document.getElementById('adminNewPass').value = "";
                 nactiAdokresliRidice();
                 aktualizujIndikatorPripojeni(false);
-                alert(`Řidič "${u}" byl úspěšně přidán do databáze.`);
+                alert(`Řidič "${formatZobrazeniRidice(u)}" byl úspěšně přidán do databáze.`);
             }).catch((err) => alert("Chyba při ukládání do databáze: " + err));
-        } else alert("Vyplňte jméno i heslo!");
+        } else alert("Vyplňte přihlašovací jméno i heslo!");
     }
 
     function adminSmazatRidice(r) {
-        if(confirm(`Opravdu smazat řidiče "${r}" z databáze? (Pro trvalé uložení klikněte poté na ULOŽIT ZMĚNY ŘIDIČŮ)`)) {
+        if(confirm(`Opravdu smazat řidiče "${formatZobrazeniRidice(r)}" z databáze? (Pro trvalé uložení klikněte poté na ULOŽIT ZMĚNY ŘIDIČŮ)`)) {
             delete ridici[r];
             nactiAdokresliRidice();
         }
     }
 
     function ulozitZmenyRidicu() {
-        document.querySelectorAll('#editDriversBody input[data-driver]').forEach(el => {
-            const jmeno = el.getAttribute('data-driver');
-            if (jmeno && ridici[jmeno] !== undefined) {
-                ridici[jmeno] = el.value.trim();
+        const rows = document.querySelectorAll('#editDriversBody tr');
+        const novySeznam = {};
+
+        if (ridici['admin'] !== undefined) {
+            novySeznam['admin'] = ridici['admin'];
+        }
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const inpLogin = row.querySelector('input[data-driver-login-old]');
+            const inpName = row.querySelector('input[data-driver-name]');
+            const inpPass = row.querySelector('input[data-driver-pass]');
+            if (!inpLogin || !inpName || !inpPass) continue;
+
+            const oldKey = inpLogin.getAttribute('data-driver-login-old');
+            const newLogin = inpLogin.value.trim();
+            const newName = inpName.value.trim();
+            const newPass = inpPass.value.trim();
+
+            if (!newLogin) {
+                alert("Přihlašovací jméno řidiče nesmí být prázdné!");
+                inpLogin.focus();
+                return;
             }
-        });
+            if (newLogin.toLowerCase() === "admin") {
+                alert("Přihlašovací jméno 'admin' je vyhrazené!");
+                inpLogin.focus();
+                return;
+            }
+            if (!newPass) {
+                alert(`Heslo pro řidiče "${newLogin}" nesmí být prázdné!`);
+                inpPass.focus();
+                return;
+            }
+            if (novySeznam[newLogin] !== undefined) {
+                alert(`Duplicitní přihlašovací jméno "${newLogin}"! Každý řidič musí mít unikátní přihlašovací jméno.`);
+                inpLogin.focus();
+                return;
+            }
+
+            novySeznam[newLogin] = {
+                heslo: newPass,
+                jmeno: newName || newLogin
+            };
+        }
+
+        ridici = novySeznam;
 
         db.collection("nastaveni").doc("ridici").set(ridici).then(() => {
             try { localStorage.removeItem('gt_fast_boot_v1'); } catch(e) {}
+            nactiAdokresliRidice();
+            nactiFiltryVArchivu();
             aktualizujIndikatorPripojeni(false);
             alert("Změny řidičů úspěšně uloženy.");
             prepnout('sec-database');
@@ -3599,7 +3852,7 @@
                 <tr>
                     <td style="text-align: center;">${mapBtn}</td>
                     <td>${data.datum || "Neznámý čas"}</td>
-                    <td><strong>${data.ridic || "Neznámý řidič"}</strong></td>
+                    <td><strong>${formatZobrazeniRidice(data.ridic || "Neznámý řidič")}</strong></td>
                     <td style="text-align: center;">
                         <button class="btn-delete" style="padding: 6px 12px;" onclick="smazatLog('${data.docId}')">SMAZAT</button>
                     </td>
@@ -3902,7 +4155,7 @@
 
             Object.values(nejnovejsiZavadyAut).forEach(zaznam => {
                 if (!zaznam.zavadaVyresena) { 
-                    const textZavady = `• ${zaznam.autoNazev} (${zaznam.autoSpz}) - nahlásil(a) ${zaznam.ridic}:\n  "${zaznam.zavada}"`;
+                    const textZavady = `• ${zaznam.autoNazev} (${zaznam.autoSpz}) - nahlásil(a) ${formatZobrazeniRidice(zaznam.ridic)}:\n  "${zaznam.zavada}"`;
                     if (!autaSeZavadou.includes(textZavady)) autaSeZavadou.push(textZavady);
                 }
             });
@@ -3946,7 +4199,7 @@
         const vybranyDriver = statDriverSel.value || "VSICHNI";
         let drvHtml = '<option value="VSICHNI">-- Všichni řidiči --</option>';
         const vsichniRidici = [...new Set([...Object.keys(ridici).filter(r => r !== 'admin'), ...databaze.map(d => d.ridic)].filter(Boolean))];
-        vsichniRidici.forEach(r => drvHtml += `<option value="${r}">${r}</option>`);
+        vsichniRidici.forEach(r => drvHtml += `<option value="${r}">${formatZobrazeniRidice(r)}</option>`);
         statDriverSel.innerHTML = drvHtml;
         statDriverSel.value = vsichniRidici.includes(vybranyDriver) ? vybranyDriver : "VSICHNI";
     }
@@ -4190,7 +4443,7 @@
             activeCharts['drivers'] = new Chart(elDrivers.getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: serazeniRidici,
+                    labels: serazeniRidici.map(r => formatZobrazeniRidice(r)),
                     datasets: [{
                         label: 'Počet odjetých směn (uzávěrek)',
                         data: serazeniRidici.map(r => aktivitaRidicu[r]),
