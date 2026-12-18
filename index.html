@@ -330,7 +330,29 @@
             margin-top: 2px;
         }
 
-        #signOverlay, #detailOverlay, #zavadyOverlay, #editRepairOverlay { 
+        .edit-uzaverka-preview {
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin: 8px 0 12px 0;
+            font-size: 13px;
+        }
+        .edit-uzaverka-preview div {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+        }
+        .edit-uzaverka-preview .total-line {
+            border-top: 2px solid var(--border-light);
+            margin-top: 6px;
+            padding-top: 8px;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--primary-color);
+        }
+
+        #signOverlay, #detailOverlay, #zavadyOverlay, #editRepairOverlay, #editUzaverkaOverlay { 
             display: none; 
             position: fixed; 
             top: 0; 
@@ -435,19 +457,20 @@
             width: auto;
         }
         .btn-edit-row {
-            background: #0284c7;
-            color: white;
-            border: none;
+            background: #00e600;
+            color: #052e16;
+            border: 1px solid #00b300;
             padding: 5px 8px;
             cursor: pointer;
             border-radius: 6px;
             font-size: 11px;
-            font-weight: bold;
+            font-weight: 800;
             width: auto;
             white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(0, 230, 0, 0.35);
         }
         .btn-edit-row:hover {
-            background: #0369a1;
+            background: #00c400;
         }
         .btn-detail {
             background: #0284c7;
@@ -1459,6 +1482,84 @@
         <div class="nav-buttons" style="margin-top: 8px;">
             <button id="btnFinalSave" onclick="finalniPodpisOdeslani(this)">POTVRDIT A ULOŽIT</button>
             <button id="btnCancelSave" class="secondary-btn" onclick="document.getElementById('signOverlay').style.display='none'">ZRUŠIT</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODÁLNÍ OKNO PRO ÚPRAVU UZÁVĚRKY (POUZE ADMINISTRÁTOR) -->
+<div id="editUzaverkaOverlay" onclick="kliknutoMimoEditUzaverka(event)">
+    <div class="overlay-box" id="editUzaverkaOverlayBox" style="max-width: 620px; margin: 3vh auto; max-height: 92vh;">
+        <h3 style="margin-top:0; margin-bottom:10px; flex-shrink:0;">✏️ Přepsat údaje uzávěrky (Pouze Admin)</h3>
+        <div class="detail-scroll-content">
+            <input type="hidden" id="editUzaverkaDocId">
+            <div id="editUzaverkaMeta" style="background:#f8fafc; border:1px solid var(--border-light); border-radius:10px; padding:10px; font-size:13px; margin-bottom:10px;"></div>
+
+            <div style="font-size:12px; font-weight:800; color:var(--primary-color); margin:4px 0 6px 0; text-transform:uppercase;">1. Kilometry a obálka</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label style="margin:0; font-size:12px;">Počáteční km (výjezd):</label>
+                    <input type="number" id="editUzKmStart" oninput="aktualizovatNahledUpravyUzaverky()" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+                <div>
+                    <label style="margin:0; font-size:12px;">Koncový km (příjezd):</label>
+                    <input type="number" id="editUzKmCil" oninput="aktualizovatNahledUpravyUzaverky()" style="margin:4px 0 10px 0; padding:9px; font-size:14px; font-weight:bold;">
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label style="margin:0; font-size:12px;">Odečet km:</label>
+                    <input type="number" id="editUzOdecetKm" oninput="aktualizovatNahledUpravyUzaverky()" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+                <div>
+                    <label style="margin:0; font-size:12px;">Číslo obálky:</label>
+                    <input type="text" id="editUzObalka" style="margin:4px 0 10px 0; padding:9px; font-size:14px; font-weight:bold;">
+                </div>
+            </div>
+
+            <div style="font-size:12px; font-weight:800; color:var(--primary-color); margin:6px 0 6px 0; text-transform:uppercase;">2. Tankování</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <div>
+                    <label style="margin:0; font-size:12px;">Cena tank. (Kč):</label>
+                    <input type="number" step="0.01" id="editUzFuelCena" oninput="aktualizovatNahledUpravyUzaverky()" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+                <div>
+                    <label style="margin:0; font-size:12px;">Litrů:</label>
+                    <input type="number" step="0.01" id="editUzFuelLitry" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+                <div>
+                    <label style="margin:0; font-size:12px;">Km pumpa:</label>
+                    <input type="number" id="editUzFuelKm" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+            </div>
+
+            <div style="font-size:12px; font-weight:800; color:var(--primary-color); margin:6px 0 6px 0; text-transform:uppercase;">3. Výdaje a poznámky</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label style="margin:0; font-size:12px;">Nádražáci (Kč):</label>
+                    <input type="number" step="0.01" id="editUzNazdrazaci" oninput="aktualizovatNahledUpravyUzaverky()" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+                <div>
+                    <label style="margin:0; font-size:12px;">Ostatní výdaje (Kč):</label>
+                    <input type="number" step="0.01" id="editUzDalsi" oninput="aktualizovatNahledUpravyUzaverky()" style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+                </div>
+            </div>
+
+            <label style="margin:0; font-size:12px;">Důvod výdaje (poznámka):</label>
+            <input type="text" id="editUzPoznamka" placeholder="Důvod ostatních výdajů..." style="margin:4px 0 10px 0; padding:9px; font-size:14px;">
+
+            <label style="margin:0; font-size:12px;">Závada (pokud byla nahlášena):</label>
+            <textarea id="editUzZavada" rows="2" placeholder="Popis závady..." style="margin:4px 0 10px 0; padding:9px; font-size:13px;"></textarea>
+
+            <div class="edit-uzaverka-preview" id="editUzaverkaPreview"></div>
+
+            <label style="margin:0; font-size:12px; color:var(--primary-color);">Heslo administrátora pro uložení úpravy:</label>
+            <input type="password" id="editUzAdminPass" placeholder="Zadejte heslo administrátora" onkeydown="if(event.key==='Enter') ulozitUpravenouUzaverku()" style="margin:4px 0 10px 0; padding:10px; font-size:14px; border:2px solid var(--primary-color); background:#fff;">
+
+            <div class="nav-buttons" style="margin-top:6px;">
+                <button type="button" id="btnSaveEditedUzaverka" onclick="ulozitUpravenouUzaverku()">💾 ULOŽIT ZMĚNY UZÁVĚRKY</button>
+                <button type="button" class="secondary-btn" onclick="zavritEditUzaverkaModal()">ZRUŠIT</button>
+            </div>
         </div>
     </div>
 </div>
@@ -2756,6 +2857,8 @@
         const heslo = prompt("Zadejte heslo administrátora:");
         if (heslo === null) return;
         if (overitHesloAdmina(heslo)) {
+            prihlasenyUzivatel = "admin";
+            prihlasenyRidicJmeno = "admin";
             jeServisak = false;
             const btnOdhlasitServis = document.getElementById('btnOdhlasitServis');
             if (btnOdhlasitServis) btnOdhlasitServis.remove();
@@ -3082,6 +3185,215 @@
         }
     }
 
+    function kliknutoMimoEditUzaverka(event) {
+        const overlayBox = document.getElementById('editUzaverkaOverlayBox');
+        if (overlayBox && !overlayBox.contains(event.target)) {
+            zavritEditUzaverkaModal();
+        }
+    }
+
+    function otevritEditaciUzaverky(docId) {
+        if (jeServisak || prihlasenyUzivatel !== "admin") {
+            alert("Úprava uzávěrek je povolena pouze administrátorovi!");
+            return;
+        }
+        const item = databaze.find(d => d.docId === docId);
+        if (!item) {
+            alert("Záznam uzávěrky nebyl nalezen.");
+            return;
+        }
+
+        const kmStart = item.kmStart !== undefined ? parseInt(item.kmStart) : 0;
+        let kmCil = item.kmCil !== undefined ? parseInt(item.kmCil) : 0;
+        if (kmCil === 0 && (parseInt(item.ujetoCelkem) || 0) > 0) {
+            kmCil = kmStart + parseInt(item.ujetoCelkem);
+        }
+        const odpocetKm = item.odpocetKm !== undefined ? parseInt(item.odpocetKm) : 0;
+        const fuelCena = item.fuelCena !== undefined ? parseFloat(item.fuelCena) : 0;
+        const fuelLitry = item.fuelLitry !== undefined ? parseFloat(item.fuelLitry) : 0;
+        const fuelKm = item.fuelKm !== undefined ? parseInt(item.fuelKm) : 0;
+        const nazdrazaci = item.vydajeNazdrazaci !== undefined ? parseFloat(item.vydajeNazdrazaci) : 0;
+        const dalsi = item.vydajeOstatni !== undefined ? parseFloat(item.vydajeOstatni) : 0;
+
+        document.getElementById('editUzaverkaDocId').value = docId;
+        document.getElementById('editUzaverkaMeta').innerHTML = `
+            <strong>👤 Řidič:</strong> ${formatZobrazeniRidice(item.ridic || "Neznámý")} &nbsp;|&nbsp;
+            <strong>🚗 Vozidlo:</strong> ${item.autoNazev || "Auto"} (${item.autoSpz || "-"})<br>
+            <strong>📅 Datum:</strong> ${item.datum || "-"}
+        `;
+
+        document.getElementById('editUzKmStart').value = kmStart;
+        document.getElementById('editUzKmCil').value = kmCil;
+        document.getElementById('editUzOdecetKm').value = odpocetKm;
+        document.getElementById('editUzObalka').value = item.obalka || "";
+        document.getElementById('editUzFuelCena').value = fuelCena;
+        document.getElementById('editUzFuelLitry').value = fuelLitry;
+        document.getElementById('editUzFuelKm').value = fuelKm;
+        document.getElementById('editUzNazdrazaci').value = nazdrazaci;
+        document.getElementById('editUzDalsi').value = dalsi;
+        document.getElementById('editUzPoznamka').value = item.vydajePoznamka || "";
+        document.getElementById('editUzZavada').value = item.zavada || "";
+        document.getElementById('editUzAdminPass').value = "";
+
+        const btnSave = document.getElementById('btnSaveEditedUzaverka');
+        if (btnSave) {
+            btnSave.disabled = false;
+            btnSave.innerText = "💾 ULOŽIT ZMĚNY UZÁVĚRKY";
+        }
+
+        aktualizovatNahledUpravyUzaverky();
+        document.getElementById('editUzaverkaOverlay').style.display = 'block';
+        setTimeout(() => document.getElementById('editUzKmCil').focus(), 80);
+    }
+
+    function zavritEditUzaverkaModal() {
+        document.getElementById('editUzaverkaOverlay').style.display = 'none';
+        document.getElementById('editUzAdminPass').value = "";
+    }
+
+    function aktualizovatNahledUpravyUzaverky() {
+        const kmStart = parseInt(document.getElementById('editUzKmStart').value) || 0;
+        const kmCil = parseInt(document.getElementById('editUzKmCil').value) || 0;
+        const odpocetKm = Math.max(0, parseInt(document.getElementById('editUzOdecetKm').value) || 0);
+        const fuelCena = parseFloat(document.getElementById('editUzFuelCena').value) || 0;
+        const nazdrazaci = parseFloat(document.getElementById('editUzNazdrazaci').value) || 0;
+        const dalsi = parseFloat(document.getElementById('editUzDalsi').value) || 0;
+
+        const ujetoCelkem = kmCil - kmStart;
+        const cisteKm = Math.max(0, ujetoCelkem - odpocetKm);
+        const trzbaBrutto = cisteKm * SAZBA;
+        const celkoveVydaje = fuelCena + nazdrazaci + dalsi;
+        const kOdevzdani = trzbaBrutto - celkoveVydaje;
+
+        const preview = document.getElementById('editUzaverkaPreview');
+        if (!preview) return;
+
+        preview.innerHTML = `
+            <div><span>Ujeto celkem:</span><strong>${ujetoCelkem} km</strong></div>
+            <div><span>Kilometry k vyúčtování:</span><strong>${cisteKm} km</strong></div>
+            <div><span>Hrubá tržba (${SAZBA} Kč/km):</span><strong class="plus">${trzbaBrutto} Kč</strong></div>
+            <div><span>Výdaje celkem (tankování + nádražáci + ostatní):</span><strong class="minus">-${celkoveVydaje} Kč</strong></div>
+            <div class="total-line"><span>NOVĚ K ODEVZDÁNÍ:</span><span>${kOdevzdani} Kč</span></div>
+        `;
+    }
+
+    async function ulozitUpravenouUzaverku() {
+        if (jeServisak || prihlasenyUzivatel !== "admin") {
+            alert("Úprava uzávěrek je povolena pouze administrátorovi!");
+            return;
+        }
+
+        const adminPass = document.getElementById('editUzAdminPass').value;
+        if (!overitHesloAdmina(adminPass)) {
+            alert("Nesprávné heslo administrátora! Úprava byla zamítnuta.");
+            document.getElementById('editUzAdminPass').focus();
+            return;
+        }
+
+        const docId = document.getElementById('editUzaverkaDocId').value;
+        const puvodni = databaze.find(d => d.docId === docId);
+        if (!puvodni) {
+            alert("Záznam uzávěrky nebyl nalezen.");
+            return;
+        }
+
+        const kmStart = parseInt(document.getElementById('editUzKmStart').value);
+        const kmCil = parseInt(document.getElementById('editUzKmCil').value);
+        const odpocetKm = Math.max(0, parseInt(document.getElementById('editUzOdecetKm').value) || 0);
+        const obalka = document.getElementById('editUzObalka').value.trim();
+        const fuelCena = parseFloat(document.getElementById('editUzFuelCena').value) || 0;
+        const fuelLitry = parseFloat(document.getElementById('editUzFuelLitry').value) || 0;
+        const fuelKm = parseInt(document.getElementById('editUzFuelKm').value) || 0;
+        const nazdrazaci = parseFloat(document.getElementById('editUzNazdrazaci').value) || 0;
+        const dalsi = parseFloat(document.getElementById('editUzDalsi').value) || 0;
+        const poznamka = document.getElementById('editUzPoznamka').value.trim();
+        const zavada = document.getElementById('editUzZavada').value.trim();
+
+        if (isNaN(kmStart) || isNaN(kmCil) || kmCil < kmStart) {
+            alert("Chyba: Koncový stav tachometru nesmí být menší než počáteční stav!");
+            return;
+        }
+        if (!obalka) {
+            alert("Chyba: Číslo obálky nesmí být prázdné!");
+            return;
+        }
+        if (dalsi > 0 && !poznamka) {
+            alert("Chyba: Pokud jsou zadány ostatní výdaje, musíte vyplnit i jejich důvod (poznámku)!");
+            return;
+        }
+
+        const ujetoCelkem = kmCil - kmStart;
+        const cisteKm = Math.max(0, ujetoCelkem - odpocetKm);
+        const trzbaBrutto = cisteKm * SAZBA;
+        const celkoveVydaje = fuelCena + nazdrazaci + dalsi;
+        const kOdevzdani = trzbaBrutto - celkoveVydaje;
+
+        const aktualizovanaPole = {
+            kmStart: kmStart,
+            kmCil: kmCil,
+            ujetoCelkem: ujetoCelkem,
+            odpocetKm: odpocetKm,
+            cisteKm: cisteKm,
+            trzbaBrutto: trzbaBrutto,
+            obalka: obalka,
+            fuelCena: fuelCena,
+            fuelLitry: fuelLitry,
+            fuelKm: fuelKm,
+            vydajeNazdrazaci: nazdrazaci,
+            vydajeOstatni: dalsi,
+            vydajePoznamka: poznamka,
+            celkoveVydaje: celkoveVydaje,
+            kOdevzdani: kOdevzdani,
+            zavada: zavada,
+            upravenoAdminem: new Date().toLocaleString("cs-CZ")
+        };
+
+        const btnSave = document.getElementById('btnSaveEditedUzaverka');
+        try {
+            if (btnSave) {
+                btnSave.disabled = true;
+                btnSave.innerText = "⏳ UKLÁDÁM...";
+            }
+
+            await db.collection("uzaverky").doc(docId).update(aktualizovanaPole);
+            Object.assign(puvodni, aktualizovanaPole);
+
+            if (puvodni.autoId) {
+                const uzaverkyAuta = databaze.filter(d => d.autoId === puvodni.autoId);
+                let maxKm = 0;
+                uzaverkyAuta.forEach(u => {
+                    const cil = parseInt(u.kmCil) || 0;
+                    if (cil > maxKm) maxKm = cil;
+                });
+                const carIdx = auta.findIndex(a => a.id === puvodni.autoId);
+                if (carIdx !== -1 && maxKm > 0) {
+                    auta[carIdx].km = maxKm;
+                    await db.collection("nastaveni").doc("auta").set({ seznam: auta });
+                    try {
+                        localStorage.setItem('gt_fast_boot_v1', JSON.stringify({
+                            ridici: ridici,
+                            auta: auta,
+                            servisHeslo: SERVIS_HESLO,
+                            sazba: SAZBA
+                        }));
+                    } catch (e) {}
+                }
+            }
+
+            prepoctiSpotrebuCache();
+            databazeZmenenaProTabulku = true;
+            zavritEditUzaverkaModal();
+            vykreslitDatabazi(true);
+            alert("Uzávěrka byla úspěšně upravena a přepočítána.");
+        } catch (err) {
+            alert("Chyba při ukládání úpravy uzávěrky: " + err);
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.innerText = "💾 ULOŽIT ZMĚNY UZÁVĚRKY";
+            }
+        }
+    }
+
     function vykreslitDatabazi(vynutit = false) {
         const tbody = document.getElementById('dbBody');
         if (!tbody) return;
@@ -3123,6 +3435,7 @@
         });
 
         const radkyHtml = [];
+        const muzeEditovat = (!jeServisak && prihlasenyUzivatel === "admin");
 
         for (let i = 0; i < filtrovanaData.length; i++) {
             const d = filtrovanaData[i];
@@ -3194,8 +3507,9 @@
                     <td class="number-col">N: ${vydajeNazdrazaci} Kč<br>O: ${vydajeOstatni} Kč</td>
                     <td style="font-weight:bold; background-color: rgba(46,125,50,0.08);" class="number-col">${kOdevzdani} Kč</td>
                     <td>
-                        <div style="display:flex; gap:4px; justify-content:center;">
+                        <div style="display:flex; gap:4px; justify-content:center; flex-wrap:nowrap;">
                             <button class="btn-detail" onclick="otevritDetailUzavetky('${d.docId}')">DETAIL</button>
+                            ${muzeEditovat ? `<button class="btn-edit-row" onclick="otevritEditaciUzaverky('${d.docId}')" title="Upravit uzávěrku (pouze admin)">EDITOVAT</button>` : ''}
                             <button class="btn-delete" onclick="smazatZaznam('${d.docId}')">SMAZAT</button>
                         </div>
                     </td>
@@ -3248,6 +3562,7 @@
             <div style="font-size:13px; color:var(--text-muted);">
                 📅 Datum: ${datum}<br>
                 🚗 Vozidlo: ${autoNazev} (${autoSpz})
+                ${item.upravenoAdminem ? `<br><span style="color:#b45309; font-weight:600;">✏️ Upraveno adminem: ${item.upravenoAdminem}</span>` : ''}
             </div>
         `;
 
